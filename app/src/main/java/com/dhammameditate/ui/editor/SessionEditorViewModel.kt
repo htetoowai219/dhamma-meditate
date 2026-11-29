@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.dhammameditate.R
 import com.dhammameditate.data.local.QueueZone
 import com.dhammameditate.data.local.TrackEntity
+import com.dhammameditate.data.local.TrackTagEntity
 import com.dhammameditate.data.repository.SessionDraft
 import com.dhammameditate.data.repository.SessionRepository
 import com.dhammameditate.data.repository.TrackRepository
+import com.dhammameditate.data.repository.TrackWithTags
 import com.dhammameditate.playback.PlaybackClient
 import com.dhammameditate.playback.TimerValidation
 import com.dhammameditate.ui.common.UiText
@@ -35,7 +37,8 @@ data class SessionEditorUiState(
     val nameTouched: Boolean = false,
     val introItems: List<EditorQueueItem> = emptyList(),
     val mainItems: List<EditorQueueItem> = emptyList(),
-    val libraryTracks: List<TrackEntity> = emptyList(),
+    val libraryTracksWithTags: List<TrackWithTags> = emptyList(),
+    val allTags: List<TrackTagEntity> = emptyList(),
     val targetDurationMs: Long = 0L,
     val isFullSelected: Boolean = false,
     val customMinutesInput: String = "",
@@ -87,10 +90,11 @@ class SessionEditorViewModel(
 
     val uiState: StateFlow<SessionEditorUiState> = combine(
         draftState,
-        trackRepository.observeTracks(),
+        trackRepository.observeTracksWithTags(),
+        trackRepository.observeAllTags(),
         playbackClient.state
-    ) { draft, libraryTracks, playback ->
-        val liveTracksById = libraryTracks.associateBy { it.id }
+    ) { draft, libraryTracksWithTags, allTags, playback ->
+        val liveTracksById = libraryTracksWithTags.associate { it.track.id to it.track }
         val liveIntroItems = draft.introItems.map { item ->
             val latest = liveTracksById[item.track.id]
             if (latest != null && latest != item.track) item.copy(track = latest) else item
@@ -107,7 +111,8 @@ class SessionEditorViewModel(
             nameTouched = draft.nameTouched,
             introItems = liveIntroItems,
             mainItems = liveMainItems,
-            libraryTracks = libraryTracks,
+            libraryTracksWithTags = libraryTracksWithTags,
+            allTags = allTags,
             targetDurationMs = draft.targetDurationMs,
             isFullSelected = draft.isFullSelected,
             customMinutesInput = draft.customMinutesInput,

@@ -6,9 +6,11 @@ import androidx.lifecycle.viewModelScope
 import com.dhammameditate.R
 import com.dhammameditate.data.local.QueueZone
 import com.dhammameditate.data.local.TrackEntity
+import com.dhammameditate.data.local.TrackTagEntity
 import com.dhammameditate.data.preferences.QuickMeditateDraft
 import com.dhammameditate.data.preferences.QuickMeditateStore
 import com.dhammameditate.data.repository.TrackRepository
+import com.dhammameditate.data.repository.TrackWithTags
 import com.dhammameditate.playback.PlaybackClient
 import com.dhammameditate.playback.TimerCapNotice
 import com.dhammameditate.playback.TimerCapScope
@@ -29,7 +31,8 @@ data class QuickMeditateUiState(
     val isLoading: Boolean = true,
     val introItems: List<EditorQueueItem> = emptyList(),
     val mainItems: List<EditorQueueItem> = emptyList(),
-    val libraryTracks: List<TrackEntity> = emptyList(),
+    val libraryTracksWithTags: List<TrackWithTags> = emptyList(),
+    val allTags: List<TrackTagEntity> = emptyList(),
     val targetDurationMs: Long = 0L,
     val isFullSelected: Boolean = false,
     val customMinutesInput: String = "",
@@ -75,10 +78,11 @@ class QuickMeditateViewModel(
 
     val uiState: StateFlow<QuickMeditateUiState> = combine(
         draftState,
-        trackRepository.observeTracks(),
+        trackRepository.observeTracksWithTags(),
+        trackRepository.observeAllTags(),
         playbackClient.state
-    ) { draft, libraryTracks, playback ->
-        val liveTracksById = libraryTracks.associateBy { it.id }
+    ) { draft, libraryTracksWithTags, allTags, playback ->
+        val liveTracksById = libraryTracksWithTags.associate { it.track.id to it.track }
         val liveIntroItems = draft.introItems.mapNotNull { item ->
             liveTracksById[item.track.id]?.let { latest ->
                 if (latest != item.track) item.copy(track = latest) else item
@@ -103,7 +107,8 @@ class QuickMeditateViewModel(
             isLoading = draft.isLoading,
             introItems = liveIntroItems,
             mainItems = liveMainItems,
-            libraryTracks = libraryTracks,
+            libraryTracksWithTags = libraryTracksWithTags,
+            allTags = allTags,
             targetDurationMs = safeTargetDurationMs,
             isFullSelected = safeIsFull,
             customMinutesInput = if (liveMainTotal <= 0L) "" else draft.customMinutesInput,

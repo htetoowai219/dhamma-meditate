@@ -24,12 +24,15 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.SelfImprovement
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -44,6 +47,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -76,6 +80,7 @@ import com.dhammameditate.ui.theme.WhiteMuted
 import com.dhammameditate.ui.tutorial.TutorialLauncherButton
 import com.dhammameditate.ui.tutorial.TutorialTargetId
 import com.dhammameditate.ui.tutorial.tutorialTarget
+import kotlinx.coroutines.launch
 
 @Composable
 fun SessionsScreen(
@@ -87,9 +92,12 @@ fun SessionsScreen(
     onOpenSession: (String) -> Unit,
     onEditSession: (String) -> Unit,
     onOpenActivePlayback: () -> Unit,
-    onOpenTutorials: () -> Unit
+    onOpenTutorials: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val listState = rememberLazyListState()
+    val coroutineScope = rememberCoroutineScope()
     var pendingDeleteSession by remember { mutableStateOf<SessionWithQueues?>(null) }
 
     Column(
@@ -99,7 +107,8 @@ fun SessionsScreen(
     ) {
         SessionsHeader(
             currentLanguage = currentLanguage,
-            onSelectLanguage = onSelectLanguage
+            onSelectLanguage = onSelectLanguage,
+            onOpenSettings = onOpenSettings
         )
 
         Column(
@@ -127,6 +136,7 @@ fun SessionsScreen(
                 }
             } else {
                 LazyColumn(
+                    state = listState,
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxWidth(),
@@ -148,6 +158,10 @@ fun SessionsScreen(
                                 } else {
                                     onOpenSession(session.id)
                                 }
+                            },
+                            onDuplicateClick = {
+                                viewModel.duplicateSession(session.id)
+                                coroutineScope.launch { listState.animateScrollToItem(0) }
                             },
                             onEditClick = { onEditSession(session.id) },
                             onDeleteClick = { pendingDeleteSession = session }
@@ -297,14 +311,15 @@ fun SessionsScreen(
 @Composable
 private fun SessionsHeader(
     currentLanguage: AppLanguage,
-    onSelectLanguage: (AppLanguage) -> Unit
+    onSelectLanguage: (AppLanguage) -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(MonasticMaroon)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -325,11 +340,19 @@ private fun SessionsHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         LanguageTogglePill(
             currentLanguage = currentLanguage,
             onSelectLanguage = onSelectLanguage
         )
+        Spacer(modifier = Modifier.width(4.dp))
+        IconButton(onClick = onOpenSettings) {
+            Icon(
+                imageVector = Icons.Outlined.Settings,
+                contentDescription = stringResource(R.string.settings_open_cd),
+                tint = PureWhite
+            )
+        }
     }
 }
 
@@ -388,6 +411,7 @@ private fun SessionCard(
     session: SessionWithQueues,
     isActiveSession: Boolean,
     onClick: () -> Unit,
+    onDuplicateClick: () -> Unit,
     onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
@@ -444,6 +468,17 @@ private fun SessionCard(
                     )
                 }
                 Spacer(modifier = Modifier.width(4.dp))
+                IconButton(
+                    onClick = onDuplicateClick,
+                    modifier = Modifier.size(38.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.sessions_duplicate_cd, session.name),
+                        tint = InkSecondary,
+                        modifier = Modifier.size(19.dp)
+                    )
+                }
                 IconButton(
                     onClick = onEditClick,
                     modifier = Modifier.size(38.dp)

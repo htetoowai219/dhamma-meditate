@@ -36,7 +36,8 @@ data class SessionPlayerUiState(
     val errorMessage: String? = null
 ) {
     val isActive: Boolean
-        get() = status == PlaybackStatus.INTRO_PLAYING ||
+        get() = status == PlaybackStatus.SETTLING ||
+            status == PlaybackStatus.INTRO_PLAYING ||
             status == PlaybackStatus.INTRO_PAUSED ||
             status == PlaybackStatus.PLAYING ||
             status == PlaybackStatus.PAUSED ||
@@ -145,7 +146,8 @@ class SessionPlayerViewModel(
         val session = loadResult.session
         val isThisSessionLoaded = playback.activeSessionId == sessionId
         val status = if (isThisSessionLoaded) playback.status else PlaybackStatus.IDLE
-        val isSessionActive = status == PlaybackStatus.INTRO_PLAYING ||
+        val isSessionActive = status == PlaybackStatus.SETTLING ||
+            status == PlaybackStatus.INTRO_PLAYING ||
             status == PlaybackStatus.INTRO_PAUSED ||
             status == PlaybackStatus.PLAYING ||
             status == PlaybackStatus.PAUSED ||
@@ -153,6 +155,7 @@ class SessionPlayerViewModel(
 
         val displayedRemainingMs = when {
             !isThisSessionLoaded || status == PlaybackStatus.IDLE -> session?.targetDurationMs ?: 0L
+            status == PlaybackStatus.SETTLING -> playback.settleRemainingMs
             status == PlaybackStatus.INTRO_PLAYING || status == PlaybackStatus.INTRO_PAUSED -> playback.targetDurationMs
             status == PlaybackStatus.COMPLETED -> 0L
             else -> playback.remainingMs
@@ -160,6 +163,7 @@ class SessionPlayerViewModel(
 
         val progressFraction = when {
             !isThisSessionLoaded || status == PlaybackStatus.IDLE -> 0f
+            status == PlaybackStatus.SETTLING -> 0f
             status == PlaybackStatus.INTRO_PLAYING || status == PlaybackStatus.INTRO_PAUSED -> 0f
             status == PlaybackStatus.COMPLETED -> 1f
             playback.targetDurationMs > 0L -> (playback.elapsedMs.toFloat() / playback.targetDurationMs.toFloat()).coerceIn(0f, 1f)
@@ -227,6 +231,11 @@ class SessionPlayerViewModel(
 
     fun resumeSession() {
         playbackClient.resume()
+    }
+
+    fun skipSettleIn() {
+        if (uiState.value.status != PlaybackStatus.SETTLING) return
+        playbackClient.skipSettleIn()
     }
 
     fun skipToMain() {

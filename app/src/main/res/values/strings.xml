@@ -47,7 +47,6 @@
     <string name="library_delete_track_used_one">Used in %1$s saved session (timers will adjust if shortened):</string>
     <string name="library_delete_track_used_other">Used in %1$s saved sessions (timers will adjust if shortened):</string>
     <string name="library_delete_track_empties_main">Will need a new Main track before playing</string>
-    <string name="library_rename_cd">Rename %1$s</string>
     <string name="library_delete_cd">Delete %1$s</string>
     <string name="library_open_cd">Open %1$s</string>
 
@@ -57,7 +56,6 @@
     <string name="rename_batch_skip_all">Skip all</string>
     <string name="rename_step_title">Rename track (%1$s of %2$s)</string>
     <string name="rename_single_import_title">Name imported track</string>
-    <string name="rename_existing_title">Rename track</string>
     <string name="rename_field_label">Track name</string>
     <string name="rename_blank_error">Track name cannot be empty.</string>
     <string name="rename_save_and_next">Save &amp; Next</string>
@@ -252,4 +250,53 @@
     <string name="quick_meditate_unavailable_body">Select at least one Main Queue track to begin a Quick Meditate session.</string>
     <string name="quick_meditate_open_setup">Open Quick Meditate</string>
     <string name="quick_meditate_edit_cd">Edit Quick Meditate</string>
+
+    <!-- =================================================================== -->
+    <!-- BATCH 7: Playback Settings & One-Tap Session Duplication (v1.0.0)   -->
+    <!-- =================================================================== -->
+    <string name="sessions_duplicate_cd">Duplicate %1$s</string>
+    <string name="settings_open_cd">Playback settings</string>
+    <string name="settings_title">Playback settings</string>
+    <string name="settings_settle_in_title">Settle-in delay</string>
+    <string name="settings_settle_in_description">Pause quietly before audio begins so you can lock your phone, set it down, and get into posture.</string>
+    <string name="settings_fade_out_title">Fade-out window</string>
+    <string name="settings_fade_out_description">Smoothly lower audio volume at the end of your meditation timer. Changes take effect on your next session start.</string>
+    <string name="settings_preset_off">Off</string>
+    <string name="settings_preset_seconds">%1$ss</string>
+    <string name="session_player_pill_settling">SETTLE IN</string>
+    <string name="status_settling">Get into posture before audio starts</string>
+    <string name="transport_start_now">Start now</string>
+    <string name="banner_phase_settling">Settling in</string>
+
+    <!-- =================================================================== -->
+    <!-- BATCH 8: Track Grouping & Storage Usage Indicator (v1.0.0)          -->
+    <!-- =================================================================== -->
+    <string name="library_storage_summary_one">1 track · %1$s</string>
+    <string name="library_storage_summary_other">%1$s tracks · %2$s</string>
+    <string name="library_manage_tags_button">Manage tags</string>
+    <string name="library_edit_track_cd">Edit %1$s</string>
+    <string name="library_filtered_empty_title">No tracks in this tag</string>
+    <string name="library_filtered_empty_untagged_title">No untagged tracks</string>
+    <string name="library_filtered_empty_show_all">Show all</string>
+
+    <string name="tags_filter_all">All</string>
+    <string name="tags_filter_untagged">Untagged</string>
+    <string name="tags_pill_overflow">+%1$s</string>
+
+    <string name="edit_track_dialog_title">Edit track</string>
+    <string name="edit_track_tags_section">Tags</string>
+    <string name="edit_track_tags_empty_hint">No tags yet. Add one below to organize this track.</string>
+    <string name="edit_track_new_tag_label">New tag</string>
+    <string name="edit_track_add_tag_button">Add</string>
+
+    <string name="manage_tags_dialog_title">Manage tags</string>
+    <string name="manage_tags_close_button">Done</string>
+    <string name="manage_tags_empty_body">No tags yet. Create a tag above to organize your audio library.</string>
+    <string name="manage_tags_track_count_one">1 track</string>
+    <string name="manage_tags_track_count_other">%1$s tracks</string>
+    <string name="manage_tags_rename_cd">Rename %1$s</string>
+    <string name="manage_tags_delete_cd">Delete %1$s</string>
+    <string name="manage_tags_delete_warning">Remove \"%1$s\"? Audio files and sessions will be kept.</string>
+    <string name="manage_tags_error_blank">Tag name cannot be empty.</string>
+    <string name="manage_tags_error_duplicate">A tag with that name already exists.</string>
 </resources>

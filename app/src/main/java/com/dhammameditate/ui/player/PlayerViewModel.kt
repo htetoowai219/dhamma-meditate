@@ -32,7 +32,8 @@ data class PlayerUiState(
     val errorMessage: String? = null
 ) {
     val isTimerLocked: Boolean
-        get() = status == PlaybackStatus.INTRO_PLAYING ||
+        get() = status == PlaybackStatus.SETTLING ||
+            status == PlaybackStatus.INTRO_PLAYING ||
             status == PlaybackStatus.INTRO_PAUSED ||
             status == PlaybackStatus.PLAYING ||
             status == PlaybackStatus.PAUSED ||
@@ -113,7 +114,10 @@ class PlayerViewModel(
 
         val displayedRemainingMs: Long
         val progressFraction: Float
-        if (isThisTrackLoaded && status != PlaybackStatus.IDLE) {
+        if (isThisTrackLoaded && status == PlaybackStatus.SETTLING) {
+            displayedRemainingMs = playback.settleRemainingMs
+            progressFraction = 0f
+        } else if (isThisTrackLoaded && status != PlaybackStatus.IDLE) {
             displayedRemainingMs = playback.remainingMs
             progressFraction = if (playback.targetDurationMs > 0L) {
                 (playback.elapsedMs.toFloat() / playback.targetDurationMs.toFloat()).coerceIn(0f, 1f)
@@ -238,6 +242,11 @@ class PlayerViewModel(
             trackId = track.id,
             targetDurationMs = capped.durationMs
         )
+    }
+
+    fun skipSettleIn() {
+        if (uiState.value.status != PlaybackStatus.SETTLING) return
+        playbackClient.skipSettleIn()
     }
 
     fun pauseSession() {

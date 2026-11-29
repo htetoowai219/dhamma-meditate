@@ -238,7 +238,8 @@ fun QuickMeditateScreen(
             ProvideLocalizedDialogContext {
                 TrackPickerSheetContent(
                     zone = targetZone,
-                    tracks = uiState.libraryTracks,
+                    tracks = uiState.libraryTracksWithTags,
+                    allTags = uiState.allTags,
                     onSelectTrack = { track ->
                         viewModel.addTrack(targetZone, track)
                         activePickerZone = null

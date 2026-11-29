@@ -253,6 +253,7 @@ fun PlayerScreen(
                     status = uiState.status,
                     canStart = uiState.canStartSession,
                     onStart = requestStartSession,
+                    onSkipSettleIn = viewModel::skipSettleIn,
                     onPause = viewModel::pauseSession,
                     onResume = viewModel::resumeSession,
                     onStopAndReset = viewModel::stopAndReset,
@@ -539,6 +540,7 @@ private fun RestrictedTransportControls(
     status: PlaybackStatus,
     canStart: Boolean,
     onStart: () -> Unit,
+    onSkipSettleIn: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onStopAndReset: () -> Unit,
@@ -568,6 +570,45 @@ private fun RestrictedTransportControls(
                     Text(
                         text = stringResource(R.string.transport_start_session),
                         style = MaterialTheme.typography.labelLarge
+                    )
+                }
+            }
+
+            PlaybackStatus.SETTLING -> {
+                Button(
+                    onClick = onSkipSettleIn,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Saffron,
+                        contentColor = PureWhite
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.transport_start_now),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                OutlinedButton(
+                    onClick = onStopAndReset,
+                    shape = RoundedCornerShape(16.dp),
+                    border = BorderStroke(1.dp, MaroonOutline),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        contentColor = PureWhite
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 50.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.action_stop_reset),
+                        style = MaterialTheme.typography.labelLarge,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -657,6 +698,7 @@ private fun RestrictedTransportControls(
 private fun statusLabel(status: PlaybackStatus): String = stringResource(
     when (status) {
         PlaybackStatus.IDLE -> R.string.status_ready
+        PlaybackStatus.SETTLING -> R.string.status_settling
         PlaybackStatus.INTRO_PLAYING -> R.string.status_intro_playing_quick
         PlaybackStatus.INTRO_PAUSED -> R.string.status_intro_paused_quick
         PlaybackStatus.PLAYING -> R.string.status_playing

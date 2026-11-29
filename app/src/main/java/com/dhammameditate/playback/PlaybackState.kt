@@ -24,13 +24,15 @@ data class PlaybackSnapshot(
     val targetDurationMs: Long = 0L,
     val remainingMs: Long = 0L,
     val elapsedMs: Long = 0L,
+    val settleRemainingMs: Long = 0L,
     val volume: Float = 1.0f,
     val errorMessage: String? = null,
     val errorTrackId: String? = null,
     val errorSessionId: String? = null
 ) {
     val isActive: Boolean
-        get() = status == PlaybackStatus.INTRO_PLAYING ||
+        get() = status == PlaybackStatus.SETTLING ||
+            status == PlaybackStatus.INTRO_PLAYING ||
             status == PlaybackStatus.INTRO_PAUSED ||
             status == PlaybackStatus.PLAYING ||
             status == PlaybackStatus.PAUSED ||

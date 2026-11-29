@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -32,19 +33,23 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ChevronRight
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.LibraryMusic
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
@@ -64,12 +69,19 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhammameditate.R
-import com.dhammameditate.data.local.TrackEntity
+import com.dhammameditate.data.local.TrackTagEntity
 import com.dhammameditate.data.preferences.AppLanguage
+import com.dhammameditate.data.repository.StorageUsageFormatter
+import com.dhammameditate.data.repository.TrackFilter
+import com.dhammameditate.data.repository.TrackWithTags
 import com.dhammameditate.playback.TimerValidation
 import com.dhammameditate.ui.common.ActiveSessionBanner
 import com.dhammameditate.ui.common.LanguageTogglePill
 import com.dhammameditate.ui.common.ProvideLocalizedDialogContext
+import com.dhammameditate.ui.common.TrackTagFilterRow
+import com.dhammameditate.ui.common.TrackTagPillRow
+import com.dhammameditate.ui.common.TrackTagToggleChip
+import com.dhammameditate.ui.common.UiText
 import com.dhammameditate.ui.common.asString
 import com.dhammameditate.ui.theme.AlertRed
 import com.dhammameditate.ui.theme.AlertSurface
@@ -94,7 +106,8 @@ fun LibraryScreen(
     onSelectLanguage: (AppLanguage) -> Unit,
     onOpenTrack: (String) -> Unit,
     onOpenActivePlayback: () -> Unit,
-    onOpenTutorials: () -> Unit
+    onOpenTutorials: () -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
@@ -113,7 +126,8 @@ fun LibraryScreen(
     ) {
         LibraryHeader(
             currentLanguage = currentLanguage,
-            onSelectLanguage = onSelectLanguage
+            onSelectLanguage = onSelectLanguage,
+            onOpenSettings = onOpenSettings
         )
 
         Column(
@@ -137,7 +151,7 @@ fun LibraryScreen(
                 )
             }
 
-            if (uiState.tracks.isEmpty()) {
+            if (uiState.tracksWithTags.isEmpty()) {
                 Box(
                     modifier = Modifier
                         .weight(1f)
@@ -148,24 +162,62 @@ fun LibraryScreen(
                     EmptyLibraryCard()
                 }
             } else {
-                LazyColumn(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxWidth(),
-                    contentPadding = PaddingValues(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    items(
-                        items = uiState.tracks,
-                        key = { it.id }
-                    ) { track ->
-                        TrackCard(
-                            track = track,
-                            isActiveTrack = uiState.playback.isActive && uiState.playback.activeTrackId == track.id,
-                            onClick = { onOpenTrack(track.id) },
-                            onRenameClick = { viewModel.requestRenameTrack(track) },
-                            onDeleteClick = { viewModel.requestDeleteTrack(track) }
+                LibraryStorageSummaryStrip(
+                    trackCount = uiState.tracksWithTags.size,
+                    storageUsageBytes = uiState.storageUsageBytes,
+                    onManageTagsClick = viewModel::openManageTags,
+                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp)
+                )
+
+                if (uiState.allTags.isNotEmpty()) {
+                    TrackTagFilterRow(
+                        allTags = uiState.allTags,
+                        activeFilter = uiState.activeFilter,
+                        showUntagged = uiState.hasUntaggedTracks,
+                        onSelectFilter = viewModel::selectFilter,
+                        modifier = Modifier.padding(top = 10.dp)
+                    )
+                }
+
+                if (uiState.filteredTracks.isEmpty()) {
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth()
+                            .padding(horizontal = 16.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        FilteredEmptyLibraryCard(
+                            isUntaggedFilter = uiState.activeFilter == TrackFilter.Untagged,
+                            onShowAll = { viewModel.selectFilter(TrackFilter.All) }
                         )
+                    }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 12.dp,
+                            bottom = 16.dp
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        items(
+                            items = uiState.filteredTracks,
+                            key = { it.track.id }
+                        ) { item ->
+                            TrackCard(
+                                item = item,
+                                isActiveTrack = uiState.playback.isActive &&
+                                    uiState.playback.activeTrackId == item.track.id,
+                                onClick = { onOpenTrack(item.track.id) },
+                                onEditClick = { viewModel.requestEditTrack(item) },
+                                onDeleteClick = { viewModel.requestDeleteTrack(item.track) }
+                            )
+                        }
                     }
                 }
             }
@@ -392,88 +444,198 @@ fun LibraryScreen(
         is ImportRenameState.Renaming -> {
             key(importRename.currentTrack.id) {
                 TrackRenameDialog(
-                title = if (importRename.isBatch) {
-                    stringResource(
-                        R.string.rename_step_title,
-                        importRename.stepNumber.toString(),
-                        importRename.totalCount.toString()
-                    )
-                } else {
-                    stringResource(R.string.rename_single_import_title)
-                },
-                durationMs = importRename.currentTrack.durationMs,
-                draftTitle = importRename.draftTitle,
-                showBlankError = importRename.showBlankError,
-                canSave = importRename.canSave,
-                confirmLabel = if (importRename.isBatch && !importRename.isLastStep) {
-                    stringResource(R.string.rename_save_and_next)
-                } else {
-                    stringResource(R.string.common_save)
-                },
-                secondaryLabel = if (importRename.isBatch) {
-                    stringResource(R.string.rename_skip)
-                } else {
-                    stringResource(R.string.rename_keep_default)
-                },
-                tertiaryLabel = if (importRename.isBatch) {
-                    stringResource(R.string.rename_skip_remaining)
-                } else {
-                    null
-                },
-                imeAction = if (importRename.isBatch && !importRename.isLastStep) {
-                    ImeAction.Next
-                } else {
-                    ImeAction.Done
-                },
-                onDraftTitleChange = viewModel::onImportRenameDraftChanged,
-                onConfirm = viewModel::confirmCurrentImportRename,
-                onSecondary = if (importRename.isBatch) {
-                    viewModel::skipCurrentImportRename
-                } else {
-                    viewModel::skipAllImportRenames
-                },
-                onTertiary = if (importRename.isBatch) {
-                    viewModel::skipAllImportRenames
-                } else {
-                    null
-                },
-                onDismiss = viewModel::skipAllImportRenames
-            )
+                    title = if (importRename.isBatch) {
+                        stringResource(
+                            R.string.rename_step_title,
+                            importRename.stepNumber.toString(),
+                            importRename.totalCount.toString()
+                        )
+                    } else {
+                        stringResource(R.string.rename_single_import_title)
+                    },
+                    durationMs = importRename.currentTrack.durationMs,
+                    draftTitle = importRename.draftTitle,
+                    showBlankError = importRename.showBlankError,
+                    canSave = importRename.canSave,
+                    confirmLabel = if (importRename.isBatch && !importRename.isLastStep) {
+                        stringResource(R.string.rename_save_and_next)
+                    } else {
+                        stringResource(R.string.common_save)
+                    },
+                    secondaryLabel = if (importRename.isBatch) {
+                        stringResource(R.string.rename_skip)
+                    } else {
+                        stringResource(R.string.rename_keep_default)
+                    },
+                    tertiaryLabel = if (importRename.isBatch) {
+                        stringResource(R.string.rename_skip_remaining)
+                    } else {
+                        null
+                    },
+                    imeAction = if (importRename.isBatch && !importRename.isLastStep) {
+                        ImeAction.Next
+                    } else {
+                        ImeAction.Done
+                    },
+                    onDraftTitleChange = viewModel::onImportRenameDraftChanged,
+                    onConfirm = viewModel::confirmCurrentImportRename,
+                    onSecondary = if (importRename.isBatch) {
+                        viewModel::skipCurrentImportRename
+                    } else {
+                        viewModel::skipAllImportRenames
+                    },
+                    onTertiary = if (importRename.isBatch) {
+                        viewModel::skipAllImportRenames
+                    } else {
+                        null
+                    },
+                    onDismiss = viewModel::skipAllImportRenames
+                )
             }
         }
     }
 
-    uiState.pendingTrackRename?.let { pending ->
-        TrackRenameDialog(
-            title = stringResource(R.string.rename_existing_title),
-            durationMs = pending.track.durationMs,
-            draftTitle = pending.draftTitle,
-            showBlankError = pending.showBlankError,
-            canSave = pending.canSave,
-            confirmLabel = stringResource(R.string.common_save),
-            secondaryLabel = stringResource(R.string.common_cancel),
-            tertiaryLabel = null,
-            imeAction = ImeAction.Done,
-            onDraftTitleChange = viewModel::onExistingTrackRenameDraftChanged,
-            onConfirm = viewModel::confirmRenameTrack,
-            onSecondary = viewModel::dismissRenameTrack,
-            onTertiary = null,
-            onDismiss = viewModel::dismissRenameTrack
+    uiState.pendingTrackEdit?.let { pending ->
+        EditTrackDialog(
+            state = pending,
+            allTags = uiState.allTags,
+            onDraftTitleChange = viewModel::onEditTrackTitleChanged,
+            onToggleTag = viewModel::toggleEditTrackTag,
+            onNewTagInputChange = viewModel::onEditTrackNewTagInputChanged,
+            onAddNewTag = viewModel::addInlineTagInEditTrack,
+            onConfirm = viewModel::confirmEditTrack,
+            onDismiss = viewModel::dismissEditTrack
         )
+    }
+
+    if (uiState.manageTagsState.isOpen) {
+        ManageTagsDialog(
+            state = uiState.manageTagsState,
+            allTags = uiState.allTags,
+            trackCountsByTagId = uiState.trackCountsByTagId,
+            onNewTagInputChange = viewModel::onManageTagsNewInputChanged,
+            onCreateTag = viewModel::createTagInManageDialog,
+            onStartRenameTag = viewModel::startRenameTag,
+            onRenameTagDraftChange = viewModel::onRenameTagDraftChanged,
+            onConfirmRenameTag = viewModel::confirmRenameTag,
+            onCancelRenameTag = viewModel::cancelRenameTag,
+            onRequestDeleteTag = viewModel::requestDeleteTag,
+            onCancelDeleteTag = viewModel::cancelDeleteTag,
+            onConfirmDeleteTag = viewModel::confirmDeleteTag,
+            onDismiss = viewModel::dismissManageTags
+        )
+    }
+}
+
+@Composable
+private fun LibraryStorageSummaryStrip(
+    trackCount: Int,
+    storageUsageBytes: Long,
+    onManageTagsClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val formattedSize = StorageUsageFormatter.formatBytes(storageUsageBytes)
+    val summaryText = if (trackCount == 1) {
+        stringResource(R.string.library_storage_summary_one, formattedSize)
+    } else {
+        stringResource(R.string.library_storage_summary_other, trackCount.toString(), formattedSize)
+    }
+
+    Surface(
+        color = CardSurface,
+        shape = RoundedCornerShape(12.dp),
+        border = BorderStroke(1.dp, OutlineNeutral),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(start = 14.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = summaryText,
+                style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.Medium),
+                color = InkSecondary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+            TextButton(
+                onClick = onManageTagsClick,
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(
+                    text = stringResource(R.string.library_manage_tags_button),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MonasticMaroon
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FilteredEmptyLibraryCard(
+    isUntaggedFilter: Boolean,
+    onShowAll: () -> Unit
+) {
+    Surface(
+        color = CardSurface,
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, OutlineNeutral),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Text(
+                text = stringResource(
+                    if (isUntaggedFilter) {
+                        R.string.library_filtered_empty_untagged_title
+                    } else {
+                        R.string.library_filtered_empty_title
+                    }
+                ),
+                style = MaterialTheme.typography.titleMedium,
+                color = InkPrimary
+            )
+            Spacer(modifier = Modifier.height(12.dp))
+            OutlinedButton(
+                onClick = onShowAll,
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(1.dp, OutlineNeutral),
+                colors = ButtonDefaults.outlinedButtonColors(contentColor = MonasticMaroon)
+            ) {
+                Text(
+                    text = stringResource(R.string.library_filtered_empty_show_all),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
+        }
     }
 }
 
 @Composable
 private fun LibraryHeader(
     currentLanguage: AppLanguage,
-    onSelectLanguage: (AppLanguage) -> Unit
+    onSelectLanguage: (AppLanguage) -> Unit,
+    onOpenSettings: () -> Unit
 ) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(MonasticMaroon)
             .windowInsetsPadding(WindowInsets.statusBars)
-            .padding(horizontal = 20.dp, vertical = 20.dp),
+            .padding(start = 20.dp, end = 12.dp, top = 20.dp, bottom = 20.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -494,11 +656,19 @@ private fun LibraryHeader(
                 overflow = TextOverflow.Ellipsis
             )
         }
-        Spacer(modifier = Modifier.width(12.dp))
+        Spacer(modifier = Modifier.width(8.dp))
         LanguageTogglePill(
             currentLanguage = currentLanguage,
             onSelectLanguage = onSelectLanguage
         )
+        Spacer(modifier = Modifier.width(4.dp))
+        IconButton(onClick = onOpenSettings) {
+            Icon(
+                imageVector = Icons.Outlined.Settings,
+                contentDescription = stringResource(R.string.settings_open_cd),
+                tint = PureWhite
+            )
+        }
     }
 }
 
@@ -597,6 +767,512 @@ private fun EmptyLibraryCard() {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun EditTrackDialog(
+    state: PendingTrackEdit,
+    allTags: List<TrackTagEntity>,
+    onDraftTitleChange: (String) -> Unit,
+    onToggleTag: (String) -> Unit,
+    onNewTagInputChange: (String) -> Unit,
+    onAddNewTag: () -> Unit,
+    onConfirm: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        ProvideLocalizedDialogContext {
+            Surface(
+                color = CardSurface,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, OutlineNeutral),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(20.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.edit_track_dialog_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = InkPrimary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = TimerValidation.formatDuration(state.track.durationMs),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = state.draftTitle,
+                        onValueChange = onDraftTitleChange,
+                        label = { Text(text = stringResource(R.string.rename_field_label)) },
+                        singleLine = true,
+                        isError = state.showBlankTitleError,
+                        supportingText = if (state.showBlankTitleError) {
+                            {
+                                Text(
+                                    text = stringResource(R.string.rename_blank_error),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AlertRed
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = InkPrimary),
+                        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                        keyboardActions = KeyboardActions(onDone = { onConfirm() }),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MonasticMaroon,
+                            unfocusedBorderColor = OutlineNeutral,
+                            errorBorderColor = AlertRed,
+                            focusedLabelColor = MonasticMaroon,
+                            unfocusedLabelColor = InkSecondary,
+                            errorLabelColor = AlertRed,
+                            cursorColor = MonasticMaroon
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Text(
+                        text = stringResource(R.string.edit_track_tags_section),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = InkPrimary
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    if (allTags.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.edit_track_tags_empty_hint),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkSecondary
+                        )
+                    } else {
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            allTags.forEach { tag ->
+                                TrackTagToggleChip(
+                                    label = tag.name,
+                                    selected = tag.id in state.selectedTagIds,
+                                    onToggle = { onToggleTag(tag.id) }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        OutlinedTextField(
+                            value = state.newTagInput,
+                            onValueChange = onNewTagInputChange,
+                            label = { Text(text = stringResource(R.string.edit_track_new_tag_label)) },
+                            singleLine = true,
+                            isError = state.newTagError != null,
+                            supportingText = state.newTagError?.let { error ->
+                                {
+                                    Text(
+                                        text = error.asString(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AlertRed
+                                    )
+                                }
+                            },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = InkPrimary),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { onAddNewTag() }),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MonasticMaroon,
+                                unfocusedBorderColor = OutlineNeutral,
+                                errorBorderColor = AlertRed,
+                                focusedLabelColor = MonasticMaroon,
+                                unfocusedLabelColor = InkSecondary,
+                                errorLabelColor = AlertRed,
+                                cursorColor = MonasticMaroon
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = onAddNewTag,
+                            enabled = state.newTagInput.isNotBlank() && !state.isCreatingTag,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (state.newTagInput.isNotBlank() && !state.isCreatingTag) MonasticMaroon else OutlineNeutral
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MonasticMaroon,
+                                disabledContentColor = InkSecondary.copy(alpha = 0.45f)
+                            ),
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.edit_track_add_tag_button),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(16.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(
+                                text = stringResource(R.string.common_cancel),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = InkSecondary
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                        TextButton(
+                            onClick = onConfirm,
+                            enabled = state.canSave
+                        ) {
+                            Text(
+                                text = stringResource(R.string.common_save),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (state.canSave) MonasticMaroon else InkSecondary.copy(alpha = 0.45f)
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManageTagsDialog(
+    state: ManageTagsDialogState,
+    allTags: List<TrackTagEntity>,
+    trackCountsByTagId: Map<String, Int>,
+    onNewTagInputChange: (String) -> Unit,
+    onCreateTag: () -> Unit,
+    onStartRenameTag: (TrackTagEntity) -> Unit,
+    onRenameTagDraftChange: (String) -> Unit,
+    onConfirmRenameTag: () -> Unit,
+    onCancelRenameTag: () -> Unit,
+    onRequestDeleteTag: (String) -> Unit,
+    onCancelDeleteTag: () -> Unit,
+    onConfirmDeleteTag: (String) -> Unit,
+    onDismiss: () -> Unit
+) {
+    Dialog(onDismissRequest = onDismiss) {
+        ProvideLocalizedDialogContext {
+            Surface(
+                color = CardSurface,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, OutlineNeutral),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.manage_tags_dialog_title),
+                        style = MaterialTheme.typography.titleLarge,
+                        color = InkPrimary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.Top
+                    ) {
+                        OutlinedTextField(
+                            value = state.newTagInput,
+                            onValueChange = onNewTagInputChange,
+                            label = { Text(text = stringResource(R.string.edit_track_new_tag_label)) },
+                            singleLine = true,
+                            isError = state.newTagError != null,
+                            supportingText = state.newTagError?.let { error ->
+                                {
+                                    Text(
+                                        text = error.asString(),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = AlertRed
+                                    )
+                                }
+                            },
+                            textStyle = MaterialTheme.typography.bodyMedium.copy(color = InkPrimary),
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                            keyboardActions = KeyboardActions(onDone = { onCreateTag() }),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = MonasticMaroon,
+                                unfocusedBorderColor = OutlineNeutral,
+                                errorBorderColor = AlertRed,
+                                focusedLabelColor = MonasticMaroon,
+                                unfocusedLabelColor = InkSecondary,
+                                errorLabelColor = AlertRed,
+                                cursorColor = MonasticMaroon
+                            ),
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.weight(1f)
+                        )
+                        OutlinedButton(
+                            onClick = onCreateTag,
+                            enabled = state.newTagInput.isNotBlank() && !state.isCreatingTag,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(
+                                1.dp,
+                                if (state.newTagInput.isNotBlank() && !state.isCreatingTag) MonasticMaroon else OutlineNeutral
+                            ),
+                            colors = ButtonDefaults.outlinedButtonColors(
+                                contentColor = MonasticMaroon,
+                                disabledContentColor = InkSecondary.copy(alpha = 0.45f)
+                            ),
+                            modifier = Modifier.padding(top = 8.dp)
+                        ) {
+                            Text(
+                                text = stringResource(R.string.edit_track_add_tag_button),
+                                style = MaterialTheme.typography.labelLarge
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider(color = OutlineNeutral)
+
+                    if (allTags.isEmpty()) {
+                        Text(
+                            text = stringResource(R.string.manage_tags_empty_body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = InkSecondary,
+                            modifier = Modifier.padding(vertical = 18.dp)
+                        )
+                    } else {
+                        LazyColumn(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .weight(1f, fill = false)
+                                .heightIn(max = 280.dp),
+                            contentPadding = PaddingValues(vertical = 6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp)
+                        ) {
+                            items(
+                                items = allTags,
+                                key = { it.id }
+                            ) { tag ->
+                                val count = trackCountsByTagId[tag.id] ?: 0
+                                val isEditing = state.editingTagId == tag.id
+                                val isConfirmingDelete = state.pendingDeleteTagId == tag.id
+
+                                ManageTagRow(
+                                    tag = tag,
+                                    trackCount = count,
+                                    isEditing = isEditing,
+                                    editingDraft = if (isEditing) state.editingTagDraft else "",
+                                    editingError = if (isEditing) state.editingTagError else null,
+                                    isConfirmingDelete = isConfirmingDelete,
+                                    onStartRename = { onStartRenameTag(tag) },
+                                    onRenameDraftChange = onRenameTagDraftChange,
+                                    onConfirmRename = onConfirmRenameTag,
+                                    onCancelRename = onCancelRenameTag,
+                                    onRequestDelete = { onRequestDeleteTag(tag.id) },
+                                    onCancelDelete = onCancelDeleteTag,
+                                    onConfirmDelete = { onConfirmDeleteTag(tag.id) }
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onDismiss) {
+                            Text(
+                                text = stringResource(R.string.manage_tags_close_button),
+                                style = MaterialTheme.typography.labelLarge,
+                                color = MonasticMaroon
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ManageTagRow(
+    tag: TrackTagEntity,
+    trackCount: Int,
+    isEditing: Boolean,
+    editingDraft: String,
+    editingError: UiText?,
+    isConfirmingDelete: Boolean,
+    onStartRename: () -> Unit,
+    onRenameDraftChange: (String) -> Unit,
+    onConfirmRename: () -> Unit,
+    onCancelRename: () -> Unit,
+    onRequestDelete: () -> Unit,
+    onCancelDelete: () -> Unit,
+    onConfirmDelete: () -> Unit
+) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+    ) {
+        if (isEditing) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.Top
+            ) {
+                OutlinedTextField(
+                    value = editingDraft,
+                    onValueChange = onRenameDraftChange,
+                    singleLine = true,
+                    isError = editingError != null,
+                    supportingText = editingError?.let { error ->
+                        {
+                            Text(
+                                text = error.asString(),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = AlertRed
+                            )
+                        }
+                    },
+                    textStyle = MaterialTheme.typography.bodyMedium.copy(color = InkPrimary),
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Done),
+                    keyboardActions = KeyboardActions(onDone = { onConfirmRename() }),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = MonasticMaroon,
+                        unfocusedBorderColor = OutlineNeutral,
+                        errorBorderColor = AlertRed,
+                        cursorColor = MonasticMaroon
+                    ),
+                    shape = RoundedCornerShape(10.dp),
+                    modifier = Modifier.weight(1f)
+                )
+                IconButton(onClick = onConfirmRename) {
+                    Icon(
+                        imageVector = Icons.Outlined.Check,
+                        contentDescription = stringResource(R.string.common_save),
+                        tint = MonasticMaroon,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+                IconButton(onClick = onCancelRename) {
+                    Icon(
+                        imageVector = Icons.Outlined.Close,
+                        contentDescription = stringResource(R.string.common_cancel),
+                        tint = InkSecondary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = tag.name,
+                        style = MaterialTheme.typography.titleSmall,
+                        color = InkPrimary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = if (trackCount == 1) {
+                            stringResource(R.string.manage_tags_track_count_one)
+                        } else {
+                            stringResource(R.string.manage_tags_track_count_other, trackCount.toString())
+                        },
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary
+                    )
+                }
+                IconButton(onClick = onStartRename) {
+                    Icon(
+                        imageVector = Icons.Outlined.Edit,
+                        contentDescription = stringResource(R.string.manage_tags_rename_cd, tag.name),
+                        tint = InkSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                IconButton(onClick = onRequestDelete) {
+                    Icon(
+                        imageVector = Icons.Outlined.DeleteOutline,
+                        contentDescription = stringResource(R.string.manage_tags_delete_cd, tag.name),
+                        tint = InkSecondary,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+            }
+        }
+
+        if (isConfirmingDelete) {
+            Surface(
+                color = AlertSurface,
+                shape = RoundedCornerShape(10.dp),
+                border = BorderStroke(1.dp, AlertRed),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 6.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.manage_tags_delete_warning, tag.name),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = AlertRed
+                    )
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.End
+                    ) {
+                        TextButton(onClick = onCancelDelete) {
+                            Text(
+                                text = stringResource(R.string.common_cancel),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = InkSecondary
+                            )
+                        }
+                        TextButton(onClick = onConfirmDelete) {
+                            Text(
+                                text = stringResource(R.string.common_delete),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = AlertRed
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
 private fun TrackRenameDialog(
     title: String,
     durationMs: Long,
@@ -615,122 +1291,125 @@ private fun TrackRenameDialog(
 ) {
     Dialog(onDismissRequest = onDismiss) {
         ProvideLocalizedDialogContext {
-        Surface(
-            color = CardSurface,
-            shape = RoundedCornerShape(16.dp),
-            border = BorderStroke(1.dp, OutlineNeutral),
-            tonalElevation = 0.dp,
-            shadowElevation = 0.dp,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
+            Surface(
+                color = CardSurface,
+                shape = RoundedCornerShape(16.dp),
+                border = BorderStroke(1.dp, OutlineNeutral),
+                tonalElevation = 0.dp,
+                shadowElevation = 0.dp,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.titleLarge,
-                    color = InkPrimary
-                )
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = TimerValidation.formatDuration(durationMs),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = InkSecondary
-                )
-                Spacer(modifier = Modifier.height(14.dp))
-                OutlinedTextField(
-                    value = draftTitle,
-                    onValueChange = onDraftTitleChange,
-                    label = { Text(text = stringResource(R.string.rename_field_label)) },
-                    singleLine = true,
-                    isError = showBlankError,
-                    supportingText = if (showBlankError) {
-                        {
-                            Text(
-                                text = stringResource(R.string.rename_blank_error),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = AlertRed
-                            )
-                        }
-                    } else {
-                        null
-                    },
-                    textStyle = MaterialTheme.typography.bodyLarge.copy(color = InkPrimary),
-                    keyboardOptions = KeyboardOptions(imeAction = imeAction),
-                    keyboardActions = KeyboardActions(
-                        onDone = { onConfirm() },
-                        onNext = { onConfirm() }
-                    ),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedBorderColor = MonasticMaroon,
-                        unfocusedBorderColor = OutlineNeutral,
-                        errorBorderColor = AlertRed,
-                        focusedLabelColor = MonasticMaroon,
-                        unfocusedLabelColor = InkSecondary,
-                        errorLabelColor = AlertRed,
-                        cursorColor = MonasticMaroon
-                    ),
-                    shape = RoundedCornerShape(12.dp),
-                    modifier = Modifier.fillMaxWidth()
-                )
-                Spacer(modifier = Modifier.height(16.dp))
-                FlowRow(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(20.dp)
                 ) {
-                    TextButton(onClick = onSecondary) {
-                        Text(
-                            text = secondaryLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = InkSecondary
-                        )
-                    }
-                    TextButton(
-                        onClick = onConfirm,
-                        enabled = canSave
-                    ) {
-                        Text(
-                            text = confirmLabel,
-                            style = MaterialTheme.typography.labelLarge,
-                            color = if (canSave) MonasticMaroon else InkSecondary.copy(alpha = 0.45f)
-                        )
-                    }
-                }
-                if (tertiaryLabel != null && onTertiary != null) {
-                    Row(
+                    Text(
+                        text = title,
+                        style = MaterialTheme.typography.titleLarge,
+                        color = InkPrimary
+                    )
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = TimerValidation.formatDuration(durationMs),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    OutlinedTextField(
+                        value = draftTitle,
+                        onValueChange = onDraftTitleChange,
+                        label = { Text(text = stringResource(R.string.rename_field_label)) },
+                        singleLine = true,
+                        isError = showBlankError,
+                        supportingText = if (showBlankError) {
+                            {
+                                Text(
+                                    text = stringResource(R.string.rename_blank_error),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = AlertRed
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        textStyle = MaterialTheme.typography.bodyLarge.copy(color = InkPrimary),
+                        keyboardOptions = KeyboardOptions(imeAction = imeAction),
+                        keyboardActions = KeyboardActions(
+                            onDone = { onConfirm() },
+                            onNext = { onConfirm() }
+                        ),
+                        colors = OutlinedTextFieldDefaults.colors(
+                            focusedBorderColor = MonasticMaroon,
+                            unfocusedBorderColor = OutlineNeutral,
+                            errorBorderColor = AlertRed,
+                            focusedLabelColor = MonasticMaroon,
+                            unfocusedLabelColor = InkSecondary,
+                            errorLabelColor = AlertRed,
+                            cursorColor = MonasticMaroon
+                        ),
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(modifier = Modifier.height(16.dp))
+                    FlowRow(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Start
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.End),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
-                        TextButton(onClick = onTertiary) {
+                        TextButton(onClick = onSecondary) {
                             Text(
-                                text = tertiaryLabel,
+                                text = secondaryLabel,
                                 style = MaterialTheme.typography.labelLarge,
                                 color = InkSecondary
                             )
                         }
+                        TextButton(
+                            onClick = onConfirm,
+                            enabled = canSave
+                        ) {
+                            Text(
+                                text = confirmLabel,
+                                style = MaterialTheme.typography.labelLarge,
+                                color = if (canSave) MonasticMaroon else InkSecondary.copy(alpha = 0.45f)
+                            )
+                        }
+                    }
+                    if (tertiaryLabel != null && onTertiary != null) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Start
+                        ) {
+                            TextButton(onClick = onTertiary) {
+                                Text(
+                                    text = tertiaryLabel,
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = InkSecondary
+                                )
+                            }
+                        }
                     }
                 }
             }
-        }
         }
     }
 }
 
 @Composable
 private fun TrackCard(
-    track: TrackEntity,
+    item: TrackWithTags,
     isActiveTrack: Boolean,
     onClick: () -> Unit,
-    onRenameClick: () -> Unit,
+    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit
 ) {
+    val track = item.track
     Surface(
         color = CardSurface,
         shape = RoundedCornerShape(16.dp),
         border = BorderStroke(1.dp, if (isActiveTrack) MonasticMaroon else OutlineNeutral),
+        tonalElevation = 0.dp,
+        shadowElevation = 0.dp,
         modifier = Modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
@@ -771,11 +1450,15 @@ private fun TrackCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = InkSecondary
                 )
+                if (item.tags.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(6.dp))
+                    TrackTagPillRow(tags = item.tags)
+                }
             }
-            IconButton(onClick = onRenameClick) {
+            IconButton(onClick = onEditClick) {
                 Icon(
                     imageVector = Icons.Outlined.Edit,
-                    contentDescription = stringResource(R.string.library_rename_cd, track.title),
+                    contentDescription = stringResource(R.string.library_edit_track_cd, track.title),
                     tint = InkSecondary,
                     modifier = Modifier.size(20.dp)
                 )

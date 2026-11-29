@@ -46,6 +46,7 @@ fun ActiveSessionBanner(
         ?: playback.activeTrackTitle
         ?: stringResource(R.string.banner_default_title)
     val phaseLabel = when (playback.status) {
+        PlaybackStatus.SETTLING -> stringResource(R.string.banner_phase_settling)
         PlaybackStatus.INTRO_PLAYING -> stringResource(R.string.banner_phase_intro)
         PlaybackStatus.INTRO_PAUSED -> stringResource(R.string.banner_phase_intro_paused)
         PlaybackStatus.PLAYING -> if (playback.activeSessionId != null) {
@@ -57,7 +58,13 @@ fun ActiveSessionBanner(
         PlaybackStatus.FADING -> stringResource(R.string.banner_phase_fading)
         PlaybackStatus.IDLE, PlaybackStatus.COMPLETED -> stringResource(R.string.banner_phase_active)
     }
-    val remaining = TimerValidation.formatDuration(playback.remainingMs)
+    val remaining = TimerValidation.formatDuration(
+        if (playback.status == PlaybackStatus.SETTLING) {
+            playback.settleRemainingMs
+        } else {
+            playback.remainingMs
+        }
+    )
 
     Surface(
         color = MonasticMaroon,

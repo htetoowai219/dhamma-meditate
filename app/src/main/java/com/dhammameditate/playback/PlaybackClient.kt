@@ -66,6 +66,13 @@ class PlaybackClient(
         context.startService(intent)
     }
 
+    fun skipSettleIn() {
+        val intent = Intent(context, MeditationPlaybackService::class.java).apply {
+            action = MeditationPlaybackService.ACTION_SKIP_SETTLE_IN
+        }
+        context.startService(intent)
+    }
+
     fun skipToMain() {
         val intent = Intent(context, MeditationPlaybackService::class.java).apply {
             action = MeditationPlaybackService.ACTION_SKIP_TO_MAIN

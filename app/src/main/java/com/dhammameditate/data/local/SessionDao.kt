@@ -18,6 +18,9 @@ interface SessionDao {
     @Query("SELECT * FROM sessions WHERE id = :sessionId LIMIT 1")
     suspend fun getSessionById(sessionId: String): SessionEntity?
 
+    @Query("SELECT name FROM sessions")
+    suspend fun getAllSessionNames(): List<String>
+
     @Query("SELECT * FROM session_tracks ORDER BY session_id ASC, zone ASC, position ASC")
     fun observeAllSessionTracks(): Flow<List<SessionTrackEntity>>
 

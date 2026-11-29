@@ -63,5 +63,11 @@ val DhammaTypography = Typography(
         fontWeight = FontWeight.Medium,
         fontSize = 13.sp,
         lineHeight = 19.sp // ~1.46x
+    ),
+    labelSmall = TextStyle(
+        fontFamily = FontFamily.SansSerif,
+        fontWeight = FontWeight.Medium,
+        fontSize = 11.sp,
+        lineHeight = 17.sp // ~1.55x for Burmese diacritic safety
     )
 )

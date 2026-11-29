@@ -42,6 +42,12 @@ class SessionsViewModel(
         initialValue = SessionsUiState()
     )
 
+    fun duplicateSession(sessionId: String) {
+        viewModelScope.launch {
+            sessionRepository.duplicateSession(sessionId)
+        }
+    }
+
     fun deleteSession(sessionId: String) {
         viewModelScope.launch {
             playbackClient.stopIfActiveSessionAndWait(sessionId)

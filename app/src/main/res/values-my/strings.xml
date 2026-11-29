@@ -47,7 +47,6 @@
     <string name="library_delete_track_used_one">တရားချိန် %1$s ခုတွင် အသုံးပြုထားသည်။ (တရားထိုင်ချိန်များ ပြောင်းလဲသွားနိုင်သည်)</string>
     <string name="library_delete_track_used_other">တရားချိန် %1$s ခုတွင် အသုံးပြုထားသည်။ (တရားထိုင်ချိန်များ ပြောင်းလဲသွားနိုင်သည်)</string>
     <string name="library_delete_track_empties_main">စတင်ရန်အတွက် ကမ္မဋ္ဌာန်းတရားလိုအပ်ပါသည်။</string>
-    <string name="library_rename_cd">%1$s အား အမည်ပြောင်းမည်</string>
     <string name="library_delete_cd">%1$s အား ဖျက်မည်</string>
     <string name="library_open_cd">%1$s အား ဖွင့်မည်</string>
 
@@ -57,7 +56,6 @@
     <string name="rename_batch_skip_all">အကုန်ကျော်မည်</string>
     <string name="rename_step_title">အမည်ပြောင်းခြင်းလုပ်ငန်းစဥ် (%2$s ခု တွင် %1$s ခု ပြီးစီး)</string>
     <string name="rename_single_import_title">ထည့်သွင်းလိုက်သောတရားအား အမည်သတ်မှတ်လိုပါသလား</string>
-    <string name="rename_existing_title">တရားအား အမည်ပြောင်းလဲ သတ်မှတ်မည်</string>
     <string name="rename_field_label">တရား အမည်</string>
     <string name="rename_blank_error">တရားအမည်မှာ ကွက်လပ်ဖြစ်၍မရပါ</string>
     <string name="rename_save_and_next">သိမ်းဆည်းမည်။ နောက်တစ်ခု။</string>

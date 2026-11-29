@@ -542,4 +542,141 @@ class MeditationTimerEngineTest {
         assertEquals(0L, completedSkip.remainingMs)
         assertEquals(0.0f, completedSkip.volume, 0.0f)
     }
+
+    @Test
+    fun `settle-in delay counts down monotonically without consuming Main timer duration`() {
+        var now = 10_000L
+        val engine = MeditationTimerEngine(clockMs = { now })
+
+        val start = engine.start(
+            targetDurationMs = 60_000L,
+            hasIntro = false,
+            settleInDelayMs = 15_000L,
+            fadeDurationMs = 10_000L
+        )
+        assertEquals(PlaybackStatus.SETTLING, start.status)
+        assertEquals(15_000L, start.settleRemainingMs)
+        assertEquals(0L, start.elapsedMs)
+        assertEquals(60_000L, start.remainingMs)
+
+        // Advance 10s (simulating screen off during settle-in)
+        now += 10_000L
+        val midSettle = engine.tick()
+        assertEquals(PlaybackStatus.SETTLING, midSettle.status)
+        assertEquals(5_000L, midSettle.settleRemainingMs)
+        assertEquals(0L, midSettle.elapsedMs)
+        assertEquals(60_000L, midSettle.remainingMs)
+
+        // Advance remaining 5s -> transitions to PLAYING anchored at exact nowMs
+        now += 5_000L
+        val startedMain = engine.tick()
+        assertEquals(PlaybackStatus.PLAYING, startedMain.status)
+        assertEquals(0L, startedMain.settleRemainingMs)
+        assertEquals(0L, startedMain.elapsedMs)
+        assertEquals(60_000L, startedMain.remainingMs)
+
+        // Advance 12s into Main -> exact 12s elapsed
+        now += 12_000L
+        val playing = engine.tick()
+        assertEquals(PlaybackStatus.PLAYING, playing.status)
+        assertEquals(12_000L, playing.elapsedMs)
+        assertEquals(48_000L, playing.remainingMs)
+    }
+
+    @Test
+    fun `settle-in delay with Intro transitions to INTRO_PLAYING and keeps Main timer frozen`() {
+        var now = 1_000L
+        val engine = MeditationTimerEngine(clockMs = { now })
+
+        val start = engine.start(
+            targetDurationMs = 45_000L,
+            hasIntro = true,
+            settleInDelayMs = 10_000L
+        )
+        assertEquals(PlaybackStatus.SETTLING, start.status)
+        assertEquals(10_000L, start.settleRemainingMs)
+
+        now += 10_000L
+        val introStarted = engine.tick()
+        assertEquals(PlaybackStatus.INTRO_PLAYING, introStarted.status)
+        assertEquals(0L, introStarted.settleRemainingMs)
+        assertEquals(0L, introStarted.elapsedMs)
+        assertEquals(45_000L, introStarted.remainingMs)
+    }
+
+    @Test
+    fun `skipSettleIn immediately enters Intro or Main playback and stopAndReset cancels settling`() {
+        var now = 2_000L
+        val engine = MeditationTimerEngine(clockMs = { now })
+
+        engine.start(targetDurationMs = 30_000L, hasIntro = false, settleInDelayMs = 30_000L)
+        now += 4_000L
+        assertEquals(26_000L, engine.tick().settleRemainingMs)
+
+        val skipped = engine.skipSettleIn()
+        assertEquals(PlaybackStatus.PLAYING, skipped.status)
+        assertEquals(0L, skipped.settleRemainingMs)
+        assertEquals(0L, skipped.elapsedMs)
+        assertEquals(30_000L, skipped.remainingMs)
+
+        // Verify stopAndReset cleanly cancels SETTLING
+        engine.start(targetDurationMs = 30_000L, hasIntro = true, settleInDelayMs = 15_000L)
+        now += 5_000L
+        val reset = engine.stopAndReset()
+        assertEquals(PlaybackStatus.IDLE, reset.status)
+        assertEquals(0L, reset.settleRemainingMs)
+        assertEquals(0L, reset.elapsedMs)
+    }
+
+    @Test
+    fun `zero fade duration never enters FADING and completes cleanly from PLAYING`() {
+        var now = 0L
+        val engine = MeditationTimerEngine(clockMs = { now })
+
+        val start = engine.start(
+            targetDurationMs = 10_000L,
+            hasIntro = false,
+            fadeDurationMs = 0L
+        )
+        assertEquals(PlaybackStatus.PLAYING, start.status)
+        assertEquals(1.0f, start.volume, 0.0f)
+
+        now += 9_500L
+        val nearEnd = engine.tick()
+        assertEquals(PlaybackStatus.PLAYING, nearEnd.status)
+        assertEquals(500L, nearEnd.remainingMs)
+        assertEquals(1.0f, nearEnd.volume, 0.0f)
+
+        now += 500L
+        val done = engine.tick()
+        assertEquals(PlaybackStatus.COMPLETED, done.status)
+        assertEquals(0L, done.remainingMs)
+        assertEquals(0.0f, done.volume, 0.0f)
+    }
+
+    @Test
+    fun `30s fade duration enters FADING at 30s remaining`() {
+        var now = 0L
+        val engine = MeditationTimerEngine(clockMs = { now })
+
+        engine.start(
+            targetDurationMs = 60_000L,
+            hasIntro = false,
+            fadeDurationMs = 30_000L
+        )
+
+        now += 29_000L
+        assertEquals(PlaybackStatus.PLAYING, engine.tick().status)
+
+        now += 1_000L // 30s remaining
+        val fadeStart = engine.tick()
+        assertEquals(PlaybackStatus.FADING, fadeStart.status)
+        assertEquals(30_000L, fadeStart.remainingMs)
+        assertEquals(1.0f, fadeStart.volume, 0.0001f)
+
+        now += 15_000L // 15s remaining -> p = 0.5
+        val fadeMid = engine.tick()
+        assertEquals(PlaybackStatus.FADING, fadeMid.status)
+        assertEquals(FadeCurve.gainForProgress(0.5), fadeMid.volume, 0.0001f)
+    }
 }

@@ -74,4 +74,44 @@ class FadeCurveTest {
         assertEquals(0.043558f, FadeCurve.gain(remainingMs = 750L, targetDurationMs = shortTarget), 0.00001f)
         assertEquals(0.000000f, FadeCurve.gain(remainingMs = 0L, targetDurationMs = shortTarget), 0.0f)
     }
+
+    @Test
+    fun `zero fade duration keeps full volume until exact zero then drops to zero`() {
+        val target = 60_000L
+        assertEquals(0L, FadeCurve.effectiveFadeMs(targetDurationMs = target, fadeDurationMs = 0L))
+        assertEquals(1.0f, FadeCurve.gain(remainingMs = 60_000L, targetDurationMs = target, fadeDurationMs = 0L), 0.0f)
+        assertEquals(1.0f, FadeCurve.gain(remainingMs = 5_000L, targetDurationMs = target, fadeDurationMs = 0L), 0.0f)
+        assertEquals(1.0f, FadeCurve.gain(remainingMs = 1L, targetDurationMs = target, fadeDurationMs = 0L), 0.0f)
+        assertEquals(0.0f, FadeCurve.gain(remainingMs = 0L, targetDurationMs = target, fadeDurationMs = 0L), 0.0f)
+    }
+
+    @Test
+    fun `configurable fade windows scale curve and cap to target duration`() {
+        val target = 120_000L
+        // 30s fade window
+        assertEquals(30_000L, FadeCurve.effectiveFadeMs(targetDurationMs = target, fadeDurationMs = 30_000L))
+        assertEquals(1.0f, FadeCurve.gain(remainingMs = 30_000L, targetDurationMs = target, fadeDurationMs = 30_000L), 0.0f)
+        assertEquals(
+            FadeCurve.gainForProgress(0.5),
+            FadeCurve.gain(remainingMs = 15_000L, targetDurationMs = target, fadeDurationMs = 30_000L),
+            0.00001f
+        )
+
+        // 5s fade window
+        assertEquals(5_000L, FadeCurve.effectiveFadeMs(targetDurationMs = target, fadeDurationMs = 5_000L))
+        assertEquals(1.0f, FadeCurve.gain(remainingMs = 6_000L, targetDurationMs = target, fadeDurationMs = 5_000L), 0.0f)
+        assertEquals(
+            FadeCurve.gainForProgress(0.5),
+            FadeCurve.gain(remainingMs = 2_500L, targetDurationMs = target, fadeDurationMs = 5_000L),
+            0.00001f
+        )
+
+        // 30s fade capped to 20s target
+        assertEquals(20_000L, FadeCurve.effectiveFadeMs(targetDurationMs = 20_000L, fadeDurationMs = 30_000L))
+        assertEquals(
+            FadeCurve.gainForProgress(0.5),
+            FadeCurve.gain(remainingMs = 10_000L, targetDurationMs = 20_000L, fadeDurationMs = 30_000L),
+            0.00001f
+        )
+    }
 }

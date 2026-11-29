@@ -73,8 +73,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.dhammameditate.R
 import com.dhammameditate.data.local.QueueZone
 import com.dhammameditate.data.local.TrackEntity
+import com.dhammameditate.data.local.TrackTagEntity
+import com.dhammameditate.data.repository.TrackFilter
+import com.dhammameditate.data.repository.TrackTagging
+import com.dhammameditate.data.repository.TrackWithTags
 import com.dhammameditate.playback.TimerValidation
 import com.dhammameditate.ui.common.ProvideLocalizedDialogContext
+import com.dhammameditate.ui.common.TrackTagFilterRow
 import com.dhammameditate.ui.common.UiText
 import com.dhammameditate.ui.common.asString
 import com.dhammameditate.ui.theme.AlertRed
@@ -365,7 +370,8 @@ fun SessionEditorScreen(
             ProvideLocalizedDialogContext {
                 TrackPickerSheetContent(
                     zone = targetZone,
-                    tracks = uiState.libraryTracks,
+                    tracks = uiState.libraryTracksWithTags,
+                    allTags = uiState.allTags,
                     onSelectTrack = { track ->
                         viewModel.addTrack(targetZone, track)
                         activePickerZone = null
@@ -865,13 +871,18 @@ private fun EditorPresetChip(
 @Composable
 internal fun TrackPickerSheetContent(
     zone: QueueZone,
-    tracks: List<TrackEntity>,
+    tracks: List<TrackWithTags>,
+    allTags: List<TrackTagEntity>,
     onSelectTrack: (TrackEntity) -> Unit,
     onDismiss: () -> Unit
 ) {
     val headerTitle = stringResource(
         if (zone == QueueZone.INTRO) R.string.picker_add_intro else R.string.picker_add_main
     )
+    var selectedFilter by remember { mutableStateOf<TrackFilter>(TrackFilter.All) }
+    val activeFilter = TrackTagging.resolveActiveFilter(selectedFilter, allTags)
+    val filteredTracks = TrackTagging.filterTracks(tracks, activeFilter)
+    val hasUntagged = TrackTagging.hasUntaggedTracks(tracks)
 
     Column(
         modifier = Modifier
@@ -925,58 +936,112 @@ internal fun TrackPickerSheetContent(
                 )
             }
         } else {
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                items(
-                    items = tracks,
-                    key = { it.id }
-                ) { track ->
-                    Surface(
-                        color = PureWhite,
+            if (allTags.isNotEmpty()) {
+                TrackTagFilterRow(
+                    allTags = allTags,
+                    activeFilter = activeFilter,
+                    showUntagged = hasUntagged,
+                    onSelectFilter = { selectedFilter = it },
+                    modifier = Modifier.padding(top = 12.dp)
+                )
+            }
+
+            if (filteredTracks.isEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 24.dp, vertical = 28.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(
+                            if (activeFilter == TrackFilter.Untagged) {
+                                R.string.library_filtered_empty_untagged_title
+                            } else {
+                                R.string.library_filtered_empty_title
+                            }
+                        ),
+                        style = MaterialTheme.typography.titleMedium,
+                        color = InkPrimary
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    OutlinedButton(
+                        onClick = { selectedFilter = TrackFilter.All },
                         shape = RoundedCornerShape(12.dp),
                         border = BorderStroke(1.dp, OutlineNeutral),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelectTrack(track) }
+                        colors = ButtonDefaults.outlinedButtonColors(contentColor = MonasticMaroon)
                     ) {
-                        Row(
+                        Text(
+                            text = stringResource(R.string.library_filtered_empty_show_all),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                    }
+                }
+            } else {
+                LazyColumn(
+                    contentPadding = PaddingValues(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    items(
+                        items = filteredTracks,
+                        key = { it.track.id }
+                    ) { item ->
+                        val track = item.track
+                        val durationText = TimerValidation.formatDuration(track.durationMs)
+                        val subtitleText = if (item.tags.isEmpty()) {
+                            durationText
+                        } else {
+                            "$durationText · ${item.tags.joinToString(", ") { it.name }}"
+                        }
+                        Surface(
+                            color = PureWhite,
+                            shape = RoundedCornerShape(12.dp),
+                            border = BorderStroke(1.dp, OutlineNeutral),
+                            tonalElevation = 0.dp,
+                            shadowElevation = 0.dp,
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 10.dp),
-                            verticalAlignment = Alignment.CenterVertically
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { onSelectTrack(track) }
                         ) {
-                            Box(
+                            Row(
                                 modifier = Modifier
-                                    .size(34.dp)
-                                    .clip(CircleShape)
-                                    .background(DeepSaffron),
-                                contentAlignment = Alignment.Center
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 12.dp, vertical = 10.dp),
+                                verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.GraphicEq,
-                                    contentDescription = null,
-                                    tint = PureWhite,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(12.dp))
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = track.title,
-                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
-                                    color = InkPrimary,
-                                    maxLines = 2,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = TimerValidation.formatDuration(track.durationMs),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = InkSecondary
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(34.dp)
+                                        .clip(CircleShape)
+                                        .background(DeepSaffron),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Outlined.GraphicEq,
+                                        contentDescription = null,
+                                        tint = PureWhite,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                                Spacer(modifier = Modifier.width(12.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = track.title,
+                                        style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.Medium),
+                                        color = InkPrimary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        text = subtitleText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = InkSecondary,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
                             }
                         }
                     }

@@ -129,6 +129,47 @@ class SessionRepository(
         }
     }
 
+    suspend fun duplicateSession(sessionId: String): String? {
+        return withContext(Dispatchers.IO) {
+            database.withTransaction {
+                val source = sessionDao.getSessionById(sessionId) ?: return@withTransaction null
+                val sourceTracks = sessionDao.getSessionTracks(sessionId)
+                val existingNames = sessionDao.getAllSessionNames()
+                val copyName = SessionDuplication.buildCopyName(
+                    originalName = source.name,
+                    existingNames = existingNames
+                )
+                val now = System.currentTimeMillis()
+                val newSessionId = UUID.randomUUID().toString()
+
+                sessionDao.upsertSession(
+                    SessionEntity(
+                        id = newSessionId,
+                        name = copyName,
+                        targetDurationMs = source.targetDurationMs,
+                        createdAtEpochMs = now,
+                        updatedAtEpochMs = now
+                    )
+                )
+
+                val copiedTracks = sourceTracks.map { entry ->
+                    SessionTrackEntity(
+                        id = UUID.randomUUID().toString(),
+                        sessionId = newSessionId,
+                        trackId = entry.trackId,
+                        zone = entry.zone,
+                        position = entry.position
+                    )
+                }
+                if (copiedTracks.isNotEmpty()) {
+                    sessionDao.insertSessionTracks(copiedTracks)
+                }
+
+                newSessionId
+            }
+        }
+    }
+
     suspend fun deleteSession(sessionId: String) {
         withContext(Dispatchers.IO) {
             sessionDao.deleteSessionById(sessionId)

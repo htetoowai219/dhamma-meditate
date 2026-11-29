@@ -11,14 +11,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         TrackEntity::class,
         SessionEntity::class,
-        SessionTrackEntity::class
+        SessionTrackEntity::class,
+        TrackTagEntity::class,
+        TrackTagCrossRef::class
     ],
-    version = 2,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
     abstract fun sessionDao(): SessionDao
+    abstract fun trackTagDao(): TrackTagDao
 
     companion object {
         private const val DB_NAME = "dhamma_meditate.db"
@@ -63,13 +66,49 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_2_3: Migration = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `track_tags` (
+                        `id` TEXT NOT NULL,
+                        `name` TEXT NOT NULL,
+                        `normalized_name` TEXT NOT NULL,
+                        `created_at_epoch_ms` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE UNIQUE INDEX IF NOT EXISTS `index_track_tags_normalized_name` ON `track_tags` (`normalized_name`)"
+                )
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `track_tag_cross_ref` (
+                        `track_id` TEXT NOT NULL,
+                        `tag_id` TEXT NOT NULL,
+                        PRIMARY KEY(`track_id`, `tag_id`),
+                        FOREIGN KEY(`track_id`) REFERENCES `tracks`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE,
+                        FOREIGN KEY(`tag_id`) REFERENCES `track_tags`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_track_tag_cross_ref_track_id` ON `track_tag_cross_ref` (`track_id`)"
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_track_tag_cross_ref_tag_id` ON `track_tag_cross_ref` (`tag_id`)"
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 DB_NAME
             )
-                .addMigrations(MIGRATION_1_2)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
                 .build()
     }
 }

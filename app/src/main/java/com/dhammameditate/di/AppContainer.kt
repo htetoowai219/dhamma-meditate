@@ -4,6 +4,7 @@ import android.content.Context
 import com.dhammameditate.data.importer.AudioFileImporter
 import com.dhammameditate.data.local.AppDatabase
 import com.dhammameditate.data.preferences.AppLanguageStore
+import com.dhammameditate.data.preferences.PlaybackSettingsStore
 import com.dhammameditate.data.preferences.QuickMeditateStore
 import com.dhammameditate.data.preferences.TutorialPreferencesStore
 import com.dhammameditate.data.repository.SessionRepository
@@ -21,7 +22,12 @@ class AppContainer(context: Context) {
     }
 
     val trackRepository: TrackRepository by lazy {
-        TrackRepository(appContext, database.trackDao())
+        TrackRepository(
+            context = appContext,
+            database = database,
+            trackDao = database.trackDao(),
+            trackTagDao = database.trackTagDao()
+        )
     }
 
     val sessionRepository: SessionRepository by lazy {
@@ -59,5 +65,9 @@ class AppContainer(context: Context) {
 
     val quickMeditateStore: QuickMeditateStore by lazy {
         QuickMeditateStore(appContext)
+    }
+
+    val playbackSettingsStore: PlaybackSettingsStore by lazy {
+        PlaybackSettingsStore(appContext)
     }
 }

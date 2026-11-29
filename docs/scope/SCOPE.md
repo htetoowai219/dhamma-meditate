@@ -3,21 +3,22 @@
 A minimalist, 100% offline mobile app that combines a local audio player with a programmable meditation timer for Burmese Dhamma (တရား) talks and preparation tracks. Users assemble reusable two-zone sessions (untimed Intro + timed Main) and meditate reliably with the screen off.
 
 - **Project Mode:** Prototype / MVP — Solid core playback, strict timer validation, and screen-off reliability without store-release ceremony (Cap: 2–4 phases per release)
-- **Build Approach:** Tracer Bullet for v0.1.0 & v0.4.0 (prove the core vertical slice end to end first, then expand); Journey for v0.2.0, v0.3.0 & v0.5.0 (finish one complete user flow deep per phase)
-- **Source Idea:** `docs/scope/idea.md` (v0.1.0–v0.2.0; updated for v0.4.0 Guided Tutorials and v0.5.0 Quick Meditate) + `/scope` enrollment (v0.3.0: Burmese Language Localization)
+- **Build Approach:** Tracer Bullet for v0.1.0 & v0.4.0 (prove the core vertical slice end to end first, then expand); Journey for v0.2.0, v0.3.0, v0.5.0 & v1.0.0 (finish one complete user flow deep per phase)
+- **Source Idea:** `docs/scope/idea.md` (v0.1.0–v0.2.0; updated for v0.4.0 Guided Tutorials, v0.5.0 Quick Meditate, and v1.0.0 Release Features & Fixes) + `/scope` enrollment (v0.3.0: Burmese Language Localization)
 - **Tech Stack:** Native Android (Kotlin, Gradle Kotlin DSL, `compileSdk = 35`, `minSdk = 26`), Jetpack Compose + Material 3 (flat Monastic Maroon & Saffron tokens, custom zero-dependency Compose spotlight overlay), Jetpack Media3 (`ExoPlayer` + `MediaSessionService`), Room SQLite (KSP), `SharedPreferences`, Kotlin Coroutines + `StateFlow`, manual `AppContainer` DI, JUnit 4
 
 ## Non-Goals & Deferred
 Out of scope for the current roadmap so phases stay focused:
-- **Native iOS App (Swift + AVFoundation):** Deferred until the Android reference app is ready; will be enrolled via `/scope` using the shared spec (`docs/spec/dhammameditate-shared-spec.md`), with `v1.0.0` planned once iOS is complete.
-- **Outro Tracks & Closing Bells:** Explicitly out of scope for current pre-1.0 releases.
-- **General Seeking, Main-Queue Skipping & Cross-Session Resume:** Intentionally excluded by product rules; every new session starts fresh from `00:00`, Main tracks cannot be skipped or scrubbed, and lock-screen controls omit seek/next/previous actions. *(In-app **Skip to Main** during untimed Intro is the sole exception, scoped for v0.2.0.)*
+- **Native iOS App (Swift + AVFoundation):** Deferred until after Android `v1.0.0`; will be enrolled via `/scope` using the shared spec (`docs/spec/dhammameditate-shared-spec.md`).
+- **Outro Tracks & Closing Bells:** Explicitly out of scope for the current Android `v1.0.0` roadmap.
+- **General Seeking, Main-Queue Skipping & Cross-Session Resume:** Intentionally excluded by product rules; every new session starts fresh from `00:00`, Main tracks cannot be skipped or scrubbed, and lock-screen controls omit seek/next/previous actions. *(In-app **Skip to Main** during untimed Intro is the sole exception, shipped in v0.2.0.)*
 - **Cloud Streaming, User Accounts & Analytics:** App is strictly offline and local-first.
-- **Configurable Fade-Out Duration:** Uses a fixed smooth exponential fade-out window; per-session or global fade tuning is deferred.
 - **Video-to-Audio Extraction & DRM Audio:** Imports standard local audio files only.
 - **Additional Guided Tutorials (Beyond the Initial Two):** Extra walkthroughs (e.g., playback controls, track renaming, Intro Skip to Main) are deferred; the tutorial engine is built to be extensible so they can be added later without rework.
 - **Mandatory File Imports or Synthetic Data During Tutorials:** Walkthroughs run safely over live screens without forcing a real OS file import or saving fake tracks/sessions.
-- **Quick Meditate Guided Tutorial & "Save as Session" Conversion:** Deferred to keep v0.5.0 focused; the existing two guided tutorials remain unchanged, and Quick Meditate stays strictly one-off without a template-save flow.
+- **Quick Meditate Guided Tutorial & "Save as Session" Conversion:** Deferred to keep Quick Meditate strictly one-off without a template-save flow.
+- **Per-Session Settle-in / Fade-Out Overrides:** Settle-in delay and fade-out window are global app settings in `v1.0.0`; per-session overrides are deferred to keep the Session Editor uncluttered.
+- **Practice Log Gamification & Partial-Sit Logging:** Streaks, badges, notifications, and logging manually stopped or incomplete sits are intentionally excluded so the practice log stays quiet and honest.
 
 ## At a Glance
 
@@ -32,6 +33,10 @@ Out of scope for the current roadmap so phases stay focused:
 | 07 | Guided Tutorial Foundation & "How to Add an Audio" | Verified | [07-guided-tutorial-foundation-and-how-to-add-an-audio.md](plans/07-guided-tutorial-foundation-and-how-to-add-an-audio.md) |
 | 08 | "How to Create a Session" Walkthrough, Burmese Copy & v0.4.0 Release Prep | Verified | [08-how-to-create-a-session-burmese-copy-and-v0-4-0-release-prep.md](plans/08-how-to-create-a-session-burmese-copy-and-v0-4-0-release-prep.md) |
 | 09 | Quick Meditate & v0.5.0 Release Prep | Verified | [09-quick-meditate-and-v0-5-0-release-prep.md](plans/09-quick-meditate-and-v0-5-0-release-prep.md) |
+| 10 | Playback Settings & One-Tap Session Duplication | Verified | [10-playback-settings-and-one-tap-session-duplication.md](plans/10-playback-settings-and-one-tap-session-duplication.md) |
+| 11 | Track Grouping & Storage Usage Indicator | Verified | [11-track-grouping-and-storage-usage-indicator.md](plans/11-track-grouping-and-storage-usage-indicator.md) |
+| 12 | Quiet Practice Log | Planned | — |
+| 13 | Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep | Planned | — |
 
 ---
 
@@ -153,3 +158,39 @@ Plan: [09-quick-meditate-and-v0-5-0-release-prep.md](plans/09-quick-meditate-and
   - [x] Wire `QuickMeditatePlayer` in `SessionPlayerViewModel`/`SessionPlayerScreen`, 50/50 home CTA row in `SessionsScreen`, and `MainActivity` routing
   - [x] Collect Burmese translations (zero auto-translation), update `docs/spec/dhammameditate-shared-spec.md` to v1.4, and bump `app/build.gradle.kts` to `versionCode = 5` / `versionName = "0.5.0"`
 - [x] Verify phase: `/check verify Quick Meditate & v0.5.0 Release Prep`
+
+### 10. Playback Settings & One-Tap Session Duplication · Verified
+Add global playback settings for an optional **Settle-in Delay** (so you can lock the phone, set it down, and get into posture before Intro/Main audio starts) and a **Configurable Fade-Out Window** (replacing the fixed 10s fade-out), alongside **One-Tap Session Duplication** for saved sessions.
+**Done when:** Global settle-in delay and fade-out duration persist across restarts and apply cleanly to both saved sessions and Quick Meditate; starting a session runs the settle-in countdown reliably even with the screen locked and ends with the configured exponential fade-out; and tapping Duplicate on any saved session creates an editable copy in one tap without altering the original.
+Plan: [10-playback-settings-and-one-tap-session-duplication.md](plans/10-playback-settings-and-one-tap-session-duplication.md) · Code: `app/src/main/java/com/dhammameditate/data/preferences/PlaybackSettingsStore.kt`, `app/src/main/java/com/dhammameditate/data/repository/SessionDuplication.kt`, `app/src/main/java/com/dhammameditate/data/local/SessionDao.kt`, `app/src/main/java/com/dhammameditate/data/repository/SessionRepository.kt`, `app/src/main/java/com/dhammameditate/di/AppContainer.kt`, `app/src/main/java/com/dhammameditate/playback/`, `app/src/main/java/com/dhammameditate/ui/settings/PlaybackSettingsScreen.kt`, `app/src/main/java/com/dhammameditate/ui/sessions/`, `app/src/main/java/com/dhammameditate/ui/library/LibraryScreen.kt`, `app/src/main/java/com/dhammameditate/ui/sessionplayer/`, `app/src/main/java/com/dhammameditate/ui/player/`, `app/src/main/java/com/dhammameditate/ui/common/ActiveSessionBanner.kt`, `app/src/main/java/com/dhammameditate/MainActivity.kt`, `app/src/main/res/values/strings.xml`, `app/src/test/java/com/dhammameditate/`
+- [x] Architect plan: `/architect Playback Settings & One-Tap Session Duplication`
+- [x] Build phase: `/develop Playback Settings & One-Tap Session Duplication`
+  - [x] Add `PlaybackSettingsStore`, `SessionDuplication`, parameterized `FadeCurve`, and `MeditationTimerEngine` (`SETTLING` + configurable fade) with unit tests
+  - [x] Wire snapshotted playback settings, wake-locked `SETTLING` countdown, and `ACTION_SKIP_SETTLE_IN` into `MeditationPlaybackService` & `PlaybackClient`
+  - [x] Update `SessionPlayerScreen`, `PlayerScreen`, and `ActiveSessionBanner` for `SETTLING` countdown and **Start now** / **Stop / Reset** controls
+  - [x] Build `PlaybackSettingsScreen`, wire `AppDestination.PlaybackSettings` in `MainActivity`, and add header Settings buttons in `SessionsScreen` & `LibraryScreen`
+  - [x] Add transactional `SessionRepository.duplicateSession`, `SessionsViewModel.duplicateSession`, and one-tap Duplicate button on `SessionCard`
+- [x] Verify phase: `/check verify Playback Settings & One-Tap Session Duplication`
+
+### 11. Track Grouping & Storage Usage Indicator · Verified
+Add audio track grouping (multi-tag assignment via Room join table) so libraries with 50+ files remain fast to scan in both the Library and track pickers, alongside a **Storage Usage Indicator** showing how much space imported audio files use.
+**Done when:** You can organize imported tracks with one or more tags and filter or scan by tag in the Library, Session Editor, and Quick Meditate track pickers; and the Library displays an accurate storage usage indicator that updates immediately when tracks are imported or deleted.
+Plan: [11-track-grouping-and-storage-usage-indicator.md](plans/11-track-grouping-and-storage-usage-indicator.md) · Code: `app/src/main/java/com/dhammameditate/data/local/`, `app/src/main/java/com/dhammameditate/data/repository/`, `app/src/main/java/com/dhammameditate/di/AppContainer.kt`, `app/src/main/java/com/dhammameditate/ui/common/TrackTagFilterRow.kt`, `app/src/main/java/com/dhammameditate/ui/library/`, `app/src/main/java/com/dhammameditate/ui/editor/`, `app/src/main/java/com/dhammameditate/ui/quickmeditate/`, `app/src/main/res/values/strings.xml`, `app/src/test/java/com/dhammameditate/data/repository/`
+- [x] Architect plan: `/architect Track Grouping & Storage Usage Indicator`
+- [x] Build phase: `/develop Track Grouping & Storage Usage Indicator`
+  - [x] Add Room v3 `track_tags`/`track_tag_cross_ref` (`MIGRATION_2_3`), `TrackTagDao`, and pure-Kotlin `TrackTagging` + `StorageUsageFormatter` with unit tests
+  - [x] Extend `TrackRepository` and `AppContainer` with reactive tag/storage flows, tag CRUD, and transactional track-detail updates
+  - [x] Build shared `TrackTagFilterRow` + tag pill composables and add English strings to `res/values/strings.xml`
+  - [x] Upgrade `LibraryViewModel` & `LibraryScreen` with Storage Usage strip, filter chips, `TrackCard` tag pills, combined `EditTrackDialog`, and `ManageTagsDialog`
+  - [x] Wire tag filtering and tag labels into `SessionEditorViewModel`, `QuickMeditateViewModel`, and shared `TrackPickerSheetContent`
+- [x] Verify phase: `/check verify Track Grouping & Storage Usage Indicator`
+
+### 12. Quiet Practice Log · Planned
+Add a plain chronological **Quiet Practice Log** listing completed sessions (Date, Session Name, Duration) recorded automatically on full timer completion for both saved sessions and Quick Meditate—strictly without streaks, badges, or notifications.
+**Done when:** Completing a full timed session (saved session or Quick Meditate) automatically records one entry with Date, Session Name, and Duration; manually stopped or incomplete sits are never recorded; and you can view the plain chronological list in-app with zero streaks, badges, or notifications.
+- [ ] Architect plan: `/architect Quiet Practice Log`
+
+### 13. Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep · Planned
+Add a **Quick Start Home Screen Widget** where you choose which saved session to display and launch when creating the widget, finalize **Burmese localization** for all v1 copy (auto-drafted using the existing app Burmese glossary, reporting every auto-translated line to you for review and fixes), update `docs/spec/dhammameditate-shared-spec.md` for v1.0.0 parity, and bump Android to `v1.0.0` (`versionCode = 6`).
+**Done when:** You can add one or more Quick Start widgets to the Android home screen, select a saved session during widget creation, see its title on the widget, and tap to launch straight into playback (handling renamed or deleted sessions gracefully); all new v1 UI strings switch cleanly between `English` and `မြန်မာ` after your review of every auto-translated line; `docs/spec/dhammameditate-shared-spec.md` reflects all v1.0.0 features; and `app/build.gradle.kts` is bumped to `versionCode = 6` and `versionName = "1.0.0"`.
+- [ ] Architect plan: `/architect Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep`

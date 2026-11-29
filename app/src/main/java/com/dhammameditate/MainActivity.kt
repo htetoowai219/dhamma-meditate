@@ -58,6 +58,7 @@ import com.dhammameditate.ui.sessionplayer.SessionPlayerScreen
 import com.dhammameditate.ui.sessionplayer.SessionPlayerViewModel
 import com.dhammameditate.ui.sessions.SessionsScreen
 import com.dhammameditate.ui.sessions.SessionsViewModel
+import com.dhammameditate.ui.settings.PlaybackSettingsScreen
 import com.dhammameditate.ui.theme.CardSurface
 import com.dhammameditate.ui.theme.DhammaMeditateTheme
 import com.dhammameditate.ui.theme.InkSecondary
@@ -98,6 +99,7 @@ private sealed interface AppDestination {
     data class QuickTrackPlayer(val trackId: String) : AppDestination
     data class QuickMeditateSetup(val instanceId: Long = 0L) : AppDestination
     data object QuickMeditatePlayer : AppDestination
+    data class PlaybackSettings(val returnTab: HomeTab = HomeTab.SESSIONS) : AppDestination
 }
 
 private val AppDestinationSaver = listSaver<AppDestination, String>(
@@ -115,6 +117,7 @@ private val AppDestinationSaver = listSaver<AppDestination, String>(
             is AppDestination.QuickTrackPlayer -> listOf("QUICK_PLAYER", destination.trackId)
             is AppDestination.QuickMeditateSetup -> listOf("QUICK_MEDITATE_SETUP", destination.instanceId.toString())
             AppDestination.QuickMeditatePlayer -> listOf("QUICK_MEDITATE_PLAYER")
+            is AppDestination.PlaybackSettings -> listOf("PLAYBACK_SETTINGS", destination.returnTab.name)
         }
     },
     restore = { list ->
@@ -143,6 +146,11 @@ private val AppDestinationSaver = listSaver<AppDestination, String>(
                 instanceId = list.getOrNull(1)?.toLongOrNull() ?: 0L
             )
             "QUICK_MEDITATE_PLAYER" -> AppDestination.QuickMeditatePlayer
+            "PLAYBACK_SETTINGS" -> {
+                val returnTab = list.getOrNull(1)?.let { runCatching { HomeTab.valueOf(it) }.getOrNull() }
+                    ?: HomeTab.SESSIONS
+                AppDestination.PlaybackSettings(returnTab)
+            }
 
             else -> AppDestination.Home(HomeTab.SESSIONS)
         }
@@ -206,6 +214,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val currentLanguage by container.appLanguageStore.language.collectAsStateWithLifecycle()
+            val playbackSettings by container.playbackSettingsStore.settings.collectAsStateWithLifecycle()
             val hasSeenTutorialOffer by container.tutorialPreferencesStore.hasSeenTutorialOffer.collectAsStateWithLifecycle()
             val hasLibraryTracks by remember(container.trackRepository) {
                 container.trackRepository.observeTracks().map { it.isNotEmpty() }
@@ -364,7 +373,10 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                             onOpenActivePlayback = openActivePlayback,
-                                            onOpenTutorials = { showTutorialTopicList = true }
+                                            onOpenTutorials = { showTutorialTopicList = true },
+                                            onOpenSettings = {
+                                                destination = AppDestination.PlaybackSettings(HomeTab.SESSIONS)
+                                            }
                                         )
                                     }
 
@@ -377,7 +389,10 @@ class MainActivity : ComponentActivity() {
                                                 destination = AppDestination.QuickTrackPlayer(trackId)
                                             },
                                             onOpenActivePlayback = openActivePlayback,
-                                            onOpenTutorials = { showTutorialTopicList = true }
+                                            onOpenTutorials = { showTutorialTopicList = true },
+                                            onOpenSettings = {
+                                                destination = AppDestination.PlaybackSettings(HomeTab.LIBRARY)
+                                            }
                                         )
                                     }
                                 }
@@ -510,6 +525,17 @@ class MainActivity : ComponentActivity() {
                             onNotificationPermissionAsked = { askedNotificationPermission = true },
                             onBack = {
                                 destination = AppDestination.Home(HomeTab.LIBRARY)
+                            }
+                        )
+                    }
+
+                    is AppDestination.PlaybackSettings -> {
+                        PlaybackSettingsScreen(
+                            settings = playbackSettings,
+                            onSelectSettleInDelaySeconds = container.playbackSettingsStore::setSettleInDelaySeconds,
+                            onSelectFadeOutSeconds = container.playbackSettingsStore::setFadeOutSeconds,
+                            onBack = {
+                                destination = AppDestination.Home(current.returnTab)
                             }
                         )
                     }

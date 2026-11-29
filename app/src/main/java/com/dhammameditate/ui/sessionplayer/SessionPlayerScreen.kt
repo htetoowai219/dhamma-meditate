@@ -297,6 +297,7 @@ fun SessionPlayerScreen(
                     canStart = uiState.canStart,
                     canSkipToMain = uiState.canSkipToMain,
                     onStart = requestStartSession,
+                    onSkipSettleIn = viewModel::skipSettleIn,
                     onPause = viewModel::pauseSession,
                     onResume = viewModel::resumeSession,
                     onSkipToMain = viewModel::skipToMain,
@@ -582,6 +583,7 @@ private fun SessionTransportControls(
     canStart: Boolean,
     canSkipToMain: Boolean,
     onStart: () -> Unit,
+    onSkipSettleIn: () -> Unit,
     onPause: () -> Unit,
     onResume: () -> Unit,
     onSkipToMain: () -> Unit,
@@ -614,6 +616,31 @@ private fun SessionTransportControls(
                         style = MaterialTheme.typography.labelLarge
                     )
                 }
+            }
+
+            PlaybackStatus.SETTLING -> {
+                Button(
+                    onClick = onSkipSettleIn,
+                    shape = RoundedCornerShape(16.dp),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = Saffron,
+                        contentColor = PureWhite
+                    ),
+                    elevation = ButtonDefaults.buttonElevation(0.dp, 0.dp, 0.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(54.dp)
+                ) {
+                    Text(
+                        text = stringResource(R.string.transport_start_now),
+                        style = MaterialTheme.typography.labelLarge
+                    )
+                }
+                SecondaryTransportRow(
+                    canSkipToMain = false,
+                    onSkipToMain = onSkipToMain,
+                    onStopAndReset = onStopAndReset
+                )
             }
 
             PlaybackStatus.INTRO_PLAYING, PlaybackStatus.PLAYING, PlaybackStatus.FADING -> {
@@ -756,6 +783,8 @@ private fun zonePillLabel(
     uiState: SessionPlayerUiState,
     session: SessionWithQueues
 ): String = when (uiState.status) {
+    PlaybackStatus.SETTLING -> stringResource(R.string.session_player_pill_settling)
+
     PlaybackStatus.INTRO_PLAYING, PlaybackStatus.INTRO_PAUSED ->
         stringResource(
             R.string.session_player_pill_intro,
@@ -783,6 +812,7 @@ private fun zonePillLabel(
 private fun sessionStatusSubtitle(status: PlaybackStatus): String = stringResource(
     when (status) {
         PlaybackStatus.IDLE -> R.string.status_ready
+        PlaybackStatus.SETTLING -> R.string.status_settling
         PlaybackStatus.INTRO_PLAYING -> R.string.status_intro_playing_session
         PlaybackStatus.INTRO_PAUSED -> R.string.status_intro_paused_session
         PlaybackStatus.PLAYING -> R.string.status_playing_main
