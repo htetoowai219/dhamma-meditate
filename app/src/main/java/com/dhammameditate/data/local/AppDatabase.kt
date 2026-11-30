@@ -13,15 +13,17 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         SessionEntity::class,
         SessionTrackEntity::class,
         TrackTagEntity::class,
-        TrackTagCrossRef::class
+        TrackTagCrossRef::class,
+        PracticeLogEntity::class
     ],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
     abstract fun trackDao(): TrackDao
     abstract fun sessionDao(): SessionDao
     abstract fun trackTagDao(): TrackTagDao
+    abstract fun practiceLogDao(): PracticeLogDao
 
     companion object {
         private const val DB_NAME = "dhamma_meditate.db"
@@ -102,13 +104,33 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        val MIGRATION_3_4: Migration = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL(
+                    """
+                    CREATE TABLE IF NOT EXISTS `practice_log` (
+                        `id` TEXT NOT NULL,
+                        `session_name` TEXT NOT NULL,
+                        `source_type` TEXT NOT NULL,
+                        `duration_ms` INTEGER NOT NULL,
+                        `completed_at_epoch_ms` INTEGER NOT NULL,
+                        PRIMARY KEY(`id`)
+                    )
+                    """.trimIndent()
+                )
+                db.execSQL(
+                    "CREATE INDEX IF NOT EXISTS `index_practice_log_completed_at_epoch_ms` ON `practice_log` (`completed_at_epoch_ms`)"
+                )
+            }
+        }
+
         fun create(context: Context): AppDatabase =
             Room.databaseBuilder(
                 context.applicationContext,
                 AppDatabase::class.java,
                 DB_NAME
             )
-                .addMigrations(MIGRATION_1_2, MIGRATION_2_3)
+                .addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4)
                 .build()
     }
 }

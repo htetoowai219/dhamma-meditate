@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.LibraryMusic
 import androidx.compose.material.icons.outlined.SelfImprovement
 import androidx.compose.material3.HorizontalDivider
@@ -52,6 +53,8 @@ import com.dhammameditate.ui.library.LibraryScreen
 import com.dhammameditate.ui.library.LibraryViewModel
 import com.dhammameditate.ui.player.PlayerScreen
 import com.dhammameditate.ui.player.PlayerViewModel
+import com.dhammameditate.ui.practicelog.PracticeLogScreen
+import com.dhammameditate.ui.practicelog.PracticeLogViewModel
 import com.dhammameditate.ui.quickmeditate.QuickMeditateScreen
 import com.dhammameditate.ui.quickmeditate.QuickMeditateViewModel
 import com.dhammameditate.ui.sessionplayer.SessionPlayerScreen
@@ -84,7 +87,8 @@ import kotlinx.coroutines.flow.map
 
 private enum class HomeTab {
     SESSIONS,
-    LIBRARY
+    LIBRARY,
+    LOG
 }
 
 private sealed interface AppDestination {
@@ -307,6 +311,12 @@ class MainActivity : ComponentActivity() {
                                 playbackClient = container.playbackClient
                             )
                         )
+                        val practiceLogViewModel: PracticeLogViewModel = viewModel(
+                            factory = PracticeLogViewModel.factory(
+                                practiceLogRepository = container.practiceLogRepository,
+                                playbackClient = container.playbackClient
+                            )
+                        )
 
                         Scaffold(
                             containerColor = LightNeutral,
@@ -392,6 +402,18 @@ class MainActivity : ComponentActivity() {
                                             onOpenTutorials = { showTutorialTopicList = true },
                                             onOpenSettings = {
                                                 destination = AppDestination.PlaybackSettings(HomeTab.LIBRARY)
+                                            }
+                                        )
+                                    }
+
+                                    HomeTab.LOG -> {
+                                        PracticeLogScreen(
+                                            viewModel = practiceLogViewModel,
+                                            currentLanguage = currentLanguage,
+                                            onSelectLanguage = container.appLanguageStore::setLanguage,
+                                            onOpenActivePlayback = openActivePlayback,
+                                            onOpenSettings = {
+                                                destination = AppDestination.PlaybackSettings(HomeTab.LOG)
                                             }
                                         )
                                     }
@@ -636,6 +658,7 @@ private fun HomeBottomNavigationBar(
         ) {
             val sessionsLabel = stringResource(R.string.nav_sessions)
             val libraryLabel = stringResource(R.string.nav_library)
+            val logLabel = stringResource(R.string.nav_log)
             NavigationBarItem(
                 selected = selectedTab == HomeTab.SESSIONS,
                 onClick = { onSelectTab(HomeTab.SESSIONS) },
@@ -674,6 +697,31 @@ private fun HomeBottomNavigationBar(
                 label = {
                     Text(
                         text = libraryLabel,
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MonasticMaroon,
+                    selectedTextColor = MonasticMaroon,
+                    indicatorColor = NavActivePill,
+                    unselectedIconColor = InkSecondary,
+                    unselectedTextColor = InkSecondary
+                )
+            )
+            NavigationBarItem(
+                selected = selectedTab == HomeTab.LOG,
+                onClick = { onSelectTab(HomeTab.LOG) },
+                icon = {
+                    Icon(
+                        imageVector = Icons.Outlined.History,
+                        contentDescription = logLabel
+                    )
+                },
+                label = {
+                    Text(
+                        text = logLabel,
                         style = MaterialTheme.typography.labelMedium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

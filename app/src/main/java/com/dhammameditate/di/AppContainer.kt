@@ -7,6 +7,7 @@ import com.dhammameditate.data.preferences.AppLanguageStore
 import com.dhammameditate.data.preferences.PlaybackSettingsStore
 import com.dhammameditate.data.preferences.QuickMeditateStore
 import com.dhammameditate.data.preferences.TutorialPreferencesStore
+import com.dhammameditate.data.repository.PracticeLogRepository
 import com.dhammameditate.data.repository.SessionRepository
 import com.dhammameditate.data.repository.TrackRepository
 import com.dhammameditate.playback.AndroidDistractionChecker
@@ -69,5 +70,9 @@ class AppContainer(context: Context) {
 
     val playbackSettingsStore: PlaybackSettingsStore by lazy {
         PlaybackSettingsStore(appContext)
+    }
+
+    val practiceLogRepository: PracticeLogRepository by lazy {
+        PracticeLogRepository(database.practiceLogDao())
     }
 }

@@ -35,7 +35,7 @@ Out of scope for the current roadmap so phases stay focused:
 | 09 | Quick Meditate & v0.5.0 Release Prep | Verified | [09-quick-meditate-and-v0-5-0-release-prep.md](plans/09-quick-meditate-and-v0-5-0-release-prep.md) |
 | 10 | Playback Settings & One-Tap Session Duplication | Verified | [10-playback-settings-and-one-tap-session-duplication.md](plans/10-playback-settings-and-one-tap-session-duplication.md) |
 | 11 | Track Grouping & Storage Usage Indicator | Verified | [11-track-grouping-and-storage-usage-indicator.md](plans/11-track-grouping-and-storage-usage-indicator.md) |
-| 12 | Quiet Practice Log | Planned | — |
+| 12 | Quiet Practice Log | Verified | [12-quiet-practice-log.md](plans/12-quiet-practice-log.md) |
 | 13 | Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep | Planned | — |
 
 ---
@@ -185,10 +185,17 @@ Plan: [11-track-grouping-and-storage-usage-indicator.md](plans/11-track-grouping
   - [x] Wire tag filtering and tag labels into `SessionEditorViewModel`, `QuickMeditateViewModel`, and shared `TrackPickerSheetContent`
 - [x] Verify phase: `/check verify Track Grouping & Storage Usage Indicator`
 
-### 12. Quiet Practice Log · Planned
+### 12. Quiet Practice Log · Verified
 Add a plain chronological **Quiet Practice Log** listing completed sessions (Date, Session Name, Duration) recorded automatically on full timer completion for both saved sessions and Quick Meditate—strictly without streaks, badges, or notifications.
 **Done when:** Completing a full timed session (saved session or Quick Meditate) automatically records one entry with Date, Session Name, and Duration; manually stopped or incomplete sits are never recorded; and you can view the plain chronological list in-app with zero streaks, badges, or notifications.
-- [ ] Architect plan: `/architect Quiet Practice Log`
+Plan: [12-quiet-practice-log.md](plans/12-quiet-practice-log.md) · Code: `app/src/main/java/com/dhammameditate/data/local/`, `app/src/main/java/com/dhammameditate/data/repository/`, `app/src/main/java/com/dhammameditate/di/AppContainer.kt`, `app/src/main/java/com/dhammameditate/playback/MeditationPlaybackService.kt`, `app/src/main/java/com/dhammameditate/ui/practicelog/`, `app/src/main/java/com/dhammameditate/MainActivity.kt`, `app/src/main/res/values/strings.xml`, `app/src/test/java/com/dhammameditate/data/repository/PracticeLogFormattingTest.kt`
+- [x] Architect plan: `/architect Quiet Practice Log`
+- [x] Build phase: `/develop Quiet Practice Log`
+  - [x] Add Room v4 `practice_log` schema (`MIGRATION_3_4`), `PracticeLogDao`, `PracticeLogRepository`, and `AppContainer` wiring
+  - [x] Add pure-Kotlin `PracticeLogFormatting` (`MMM d, yyyy · HH:mm`, Western digits) and `PracticeLogFormattingTest`
+  - [x] Wire completion-only automatic recording (with per-run idempotency guard) into `MeditationPlaybackService`
+  - [x] Build `PracticeLogViewModel`, `PracticeLogScreen` (confirmed delete & Clear log), English strings, and 3rd bottom nav tab (`HomeTab.LOG`) in `MainActivity`
+- [x] Verify phase: `/check verify Quiet Practice Log`
 
 ### 13. Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep · Planned
 Add a **Quick Start Home Screen Widget** where you choose which saved session to display and launch when creating the widget, finalize **Burmese localization** for all v1 copy (auto-drafted using the existing app Burmese glossary, reporting every auto-translated line to you for review and fixes), update `docs/spec/dhammameditate-shared-spec.md` for v1.0.0 parity, and bump Android to `v1.0.0` (`versionCode = 6`).

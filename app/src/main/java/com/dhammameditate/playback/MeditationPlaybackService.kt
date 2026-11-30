@@ -6,6 +6,7 @@ import android.net.Uri
 import android.os.Bundle
 import android.os.PowerManager
 import android.os.SystemClock
+import android.util.Log
 import androidx.annotation.OptIn
 import androidx.annotation.StringRes
 import androidx.media3.common.AudioAttributes
@@ -25,10 +26,12 @@ import androidx.media3.session.SessionResult
 import com.dhammameditate.DhammaMeditateApp
 import com.dhammameditate.MainActivity
 import com.dhammameditate.R
+import com.dhammameditate.data.local.PracticeLogSource
 import com.dhammameditate.data.local.QueueZone
 import com.dhammameditate.data.local.TrackEntity
 import com.dhammameditate.data.preferences.AppLanguageStore
 import com.dhammameditate.data.preferences.PlaybackSettingsStore
+import com.dhammameditate.data.repository.PracticeLogRepository
 import com.dhammameditate.data.repository.SessionRepository
 import com.dhammameditate.data.repository.TrackRepository
 import com.google.common.util.concurrent.Futures
@@ -36,6 +39,7 @@ import com.google.common.util.concurrent.ListenableFuture
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
@@ -67,6 +71,7 @@ class MeditationPlaybackService : MediaSessionService() {
     private lateinit var stateStore: PlaybackStateStore
     private lateinit var appLanguageStore: AppLanguageStore
     private lateinit var playbackSettingsStore: PlaybackSettingsStore
+    private lateinit var practiceLogRepository: PracticeLogRepository
     private lateinit var exoPlayer: ExoPlayer
     private lateinit var restrictedPlayer: RestrictedMeditationPlayer
     private lateinit var stopResetButton: CommandButton
@@ -89,6 +94,7 @@ class MeditationPlaybackService : MediaSessionService() {
     private var currentQueueIndex: Int = 0
     private var activeTargetDurationMs: Long = 0L
     private var activeFadeDurationMs: Long = FadeCurve.DEFAULT_FADE_DURATION_MS
+    private var hasRecordedCurrentRun: Boolean = false
 
     private val playerListener = object : Player.Listener {
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
@@ -229,6 +235,7 @@ class MeditationPlaybackService : MediaSessionService() {
         stateStore = container.playbackStateStore
         appLanguageStore = container.appLanguageStore
         playbackSettingsStore = container.playbackSettingsStore
+        practiceLogRepository = container.practiceLogRepository
 
         val audioAttributes = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
@@ -556,6 +563,7 @@ class MeditationPlaybackService : MediaSessionService() {
                 activeMainCount = 1
                 currentQueueIndex = 0
                 activeTargetDurationMs = capped.durationMs
+                hasRecordedCurrentRun = false
 
                 val subtitle = localizedString(R.string.notification_subtitle)
                 val metadata = MediaMetadata.Builder()
@@ -833,6 +841,7 @@ class MeditationPlaybackService : MediaSessionService() {
         activeMainCount = mainCount
         currentQueueIndex = 0
         activeTargetDurationMs = capped.durationMs
+        hasRecordedCurrentRun = false
 
         val hasIntro = introCount > 0
         val settings = playbackSettingsStore.settings.value
@@ -1072,6 +1081,7 @@ class MeditationPlaybackService : MediaSessionService() {
         tickJob?.cancel()
         tickJob = null
         val resetTick = timerEngine.stopAndReset()
+        hasRecordedCurrentRun = false
         currentQueueIndex = 0
         withInternalPlayerChange {
             exoPlayer.pause()
@@ -1093,15 +1103,46 @@ class MeditationPlaybackService : MediaSessionService() {
     }
 
     private fun completeSessionEarly() {
+        val previousStatus = timerEngine.currentStatus()
         tickJob?.cancel()
         tickJob = null
         val completedTick = timerEngine.completeEarly()
-        finishSessionAtZero(completedTick)
+        val shouldRecord = previousStatus == PlaybackStatus.PLAYING ||
+            previousStatus == PlaybackStatus.FADING
+        finishSessionAtZero(completedTick, recordCompletion = shouldRecord)
     }
 
-    private fun finishSessionAtZero(completedTick: TimerTick) {
+    private fun finishSessionAtZero(
+        completedTick: TimerTick,
+        recordCompletion: Boolean = true
+    ) {
         tickJob?.cancel()
         tickJob = null
+        if (recordCompletion && !hasRecordedCurrentRun && activeTargetDurationMs > 0L) {
+            hasRecordedCurrentRun = true
+            val completedAtEpochMs = System.currentTimeMillis()
+            val durationMs = activeTargetDurationMs
+            val (sourceType, sessionName) = when (activeSessionId) {
+                PlaybackClient.QUICK_MEDITATE_SESSION_ID ->
+                    PracticeLogSource.QUICK_MEDITATE to ""
+                null ->
+                    PracticeLogSource.SINGLE_TRACK to activeQueueEntries.firstOrNull()?.trackTitle.orEmpty()
+                else ->
+                    PracticeLogSource.SAVED_SESSION to activeSessionName.orEmpty()
+            }
+            serviceScope.launch(Dispatchers.IO + NonCancellable) {
+                runCatching {
+                    practiceLogRepository.recordCompletedSession(
+                        sessionName = sessionName,
+                        sourceType = sourceType,
+                        durationMs = durationMs,
+                        completedAtEpochMs = completedAtEpochMs
+                    )
+                }.onFailure { error ->
+                    Log.w(TAG, "Failed to record completed practice log entry", error)
+                }
+            }
+        }
         currentQueueIndex = 0
         withInternalPlayerChange {
             exoPlayer.volume = 0.0f
@@ -1309,6 +1350,7 @@ class MeditationPlaybackService : MediaSessionService() {
         currentQueueIndex = 0
         activeTargetDurationMs = 0L
         activeFadeDurationMs = FadeCurve.DEFAULT_FADE_DURATION_MS
+        hasRecordedCurrentRun = false
     }
 
     private fun acquireSettleWakeLock(durationMs: Long) {
@@ -1362,6 +1404,7 @@ class MeditationPlaybackService : MediaSessionService() {
         const val EXTRA_MAIN_TRACK_IDS = "extra_main_track_ids"
         const val EXTRA_TARGET_DURATION_MS = "extra_target_duration_ms"
 
+        private const val TAG = "MeditationPlaybackSvc"
         private const val NORMAL_TICK_MS = 250L
         private const val FADE_TICK_MS = 50L
         private const val SETTLE_WAKE_LOCK_TAG = "DhammaMeditate:SettleIn"

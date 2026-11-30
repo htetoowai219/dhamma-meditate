@@ -299,4 +299,20 @@
     <string name="manage_tags_delete_warning">Remove \"%1$s\"? Audio files and sessions will be kept.</string>
     <string name="manage_tags_error_blank">Tag name cannot be empty.</string>
     <string name="manage_tags_error_duplicate">A tag with that name already exists.</string>
+
+    <!-- =================================================================== -->
+    <!-- BATCH 9: Quiet Practice Log (v1.0.0)                                -->
+    <!-- =================================================================== -->
+    <string name="nav_log">Log</string>
+    <string name="practice_log_title">Practice Log</string>
+    <string name="practice_log_subtitle">Completed sits</string>
+    <string name="practice_log_clear_button">Clear log</string>
+    <string name="practice_log_empty_title">No completed sits yet</string>
+    <string name="practice_log_empty_body">When you finish a timed meditation, it will appear here automatically.</string>
+    <string name="practice_log_delete_cd">Delete %1$s</string>
+    <string name="practice_log_delete_title">Delete log entry?</string>
+    <string name="practice_log_delete_message">Remove \"%1$s\" (%2$s) from your practice log?</string>
+    <string name="practice_log_clear_title">Clear practice log?</string>
+    <string name="practice_log_clear_message">This removes all recorded sits from this device.</string>
+    <string name="practice_log_clear_confirm">Clear all</string>
 </resources>
