@@ -5,7 +5,7 @@ A minimalist, 100% offline mobile app that combines a local audio player with a 
 - **Project Mode:** Prototype / MVP — Solid core playback, strict timer validation, and screen-off reliability without store-release ceremony (Cap: 2–4 phases per release)
 - **Build Approach:** Tracer Bullet for v0.1.0 & v0.4.0 (prove the core vertical slice end to end first, then expand); Journey for v0.2.0, v0.3.0, v0.5.0 & v1.0.0 (finish one complete user flow deep per phase)
 - **Source Idea:** `docs/scope/idea.md` (v0.1.0–v0.2.0; updated for v0.4.0 Guided Tutorials, v0.5.0 Quick Meditate, and v1.0.0 Release Features & Fixes) + `/scope` enrollment (v0.3.0: Burmese Language Localization)
-- **Tech Stack:** Native Android (Kotlin, Gradle Kotlin DSL, `compileSdk = 35`, `minSdk = 26`), Jetpack Compose + Material 3 (flat Monastic Maroon & Saffron tokens, custom zero-dependency Compose spotlight overlay), Jetpack Media3 (`ExoPlayer` + `MediaSessionService`), Room SQLite (KSP), `SharedPreferences`, Kotlin Coroutines + `StateFlow`, manual `AppContainer` DI, JUnit 4
+- **Tech Stack:** Native Android (Kotlin, Gradle Kotlin DSL, `compileSdk = 35`, `minSdk = 26`), Jetpack Compose + Material 3 (flat Monastic Maroon & Saffron tokens, custom zero-dependency Compose spotlight overlay), Android `AppWidgetProvider` + XML `RemoteViews`, Jetpack Media3 (`ExoPlayer` + `MediaSessionService`), Room SQLite (KSP), `SharedPreferences`, Kotlin Coroutines + `StateFlow`, manual `AppContainer` DI, JUnit 4
 
 ## Non-Goals & Deferred
 Out of scope for the current roadmap so phases stay focused:
@@ -36,7 +36,7 @@ Out of scope for the current roadmap so phases stay focused:
 | 10 | Playback Settings & One-Tap Session Duplication | Verified | [10-playback-settings-and-one-tap-session-duplication.md](plans/10-playback-settings-and-one-tap-session-duplication.md) |
 | 11 | Track Grouping & Storage Usage Indicator | Verified | [11-track-grouping-and-storage-usage-indicator.md](plans/11-track-grouping-and-storage-usage-indicator.md) |
 | 12 | Quiet Practice Log | Verified | [12-quiet-practice-log.md](plans/12-quiet-practice-log.md) |
-| 13 | Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep | Planned | — |
+| 13 | Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep | Verified | [13-quick-start-home-screen-widget-burmese-copy-and-v1-0-0-release-prep.md](plans/13-quick-start-home-screen-widget-burmese-copy-and-v1-0-0-release-prep.md) |
 
 ---
 
@@ -197,7 +197,15 @@ Plan: [12-quiet-practice-log.md](plans/12-quiet-practice-log.md) · Code: `app/s
   - [x] Build `PracticeLogViewModel`, `PracticeLogScreen` (confirmed delete & Clear log), English strings, and 3rd bottom nav tab (`HomeTab.LOG`) in `MainActivity`
 - [x] Verify phase: `/check verify Quiet Practice Log`
 
-### 13. Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep · Planned
+### 13. Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep · Verified
 Add a **Quick Start Home Screen Widget** where you choose which saved session to display and launch when creating the widget, finalize **Burmese localization** for all v1 copy (auto-drafted using the existing app Burmese glossary, reporting every auto-translated line to you for review and fixes), update `docs/spec/dhammameditate-shared-spec.md` for v1.0.0 parity, and bump Android to `v1.0.0` (`versionCode = 6`).
 **Done when:** You can add one or more Quick Start widgets to the Android home screen, select a saved session during widget creation, see its title on the widget, and tap to launch straight into playback (handling renamed or deleted sessions gracefully); all new v1 UI strings switch cleanly between `English` and `မြန်မာ` after your review of every auto-translated line; `docs/spec/dhammameditate-shared-spec.md` reflects all v1.0.0 features; and `app/build.gradle.kts` is bumped to `versionCode = 6` and `versionName = "1.0.0"`.
-- [ ] Architect plan: `/architect Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep`
+Plan: [13-quick-start-home-screen-widget-burmese-copy-and-v1-0-0-release-prep.md](plans/13-quick-start-home-screen-widget-burmese-copy-and-v1-0-0-release-prep.md) · Code: `app/src/main/java/com/dhammameditate/widget/`, `app/src/main/java/com/dhammameditate/data/preferences/QuickStartWidgetStore.kt`, `app/src/main/java/com/dhammameditate/data/preferences/AppLanguage.kt`, `app/src/main/java/com/dhammameditate/data/repository/SessionRepository.kt`, `app/src/main/java/com/dhammameditate/di/AppContainer.kt`, `app/src/main/java/com/dhammameditate/MainActivity.kt`, `app/src/main/java/com/dhammameditate/ui/sessionplayer/SessionPlayerScreen.kt`, `app/src/main/res/`, `app/src/test/java/com/dhammameditate/widget/QuickStartWidgetModelTest.kt`, `docs/spec/dhammameditate-shared-spec.md`, `app/build.gradle.kts`
+- [x] Architect plan: `/architect Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep`
+- [x] Build phase: `/develop Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep`
+  - [x] Add `QuickStartWidgetStore`, pure-Kotlin `QuickStartWidgetModel`, and `QuickStartWidgetModelTest`
+  - [x] Add `2×1` flat maroon widget XML resources, `QuickStartWidgetUpdater`, `QuickStartWidgetProvider`, Compose `QuickStartWidgetConfigActivity`, and manifest registration
+  - [x] Wire `AppContainer`/`SessionRepository`/`AppLanguageStore` widget refresh hooks and `MainActivity`/`SessionPlayerScreen` one-shot auto-start intent handling
+  - [x] Auto-draft Burmese translations (Phases 10–13) in `res/values-my/strings.xml` and report every auto-translated line for review
+  - [x] Update `docs/spec/dhammameditate-shared-spec.md` to `v1.5` and bump `app/build.gradle.kts` to `versionCode = 6` / `versionName = "1.0.0"`
+- [x] Verify phase: `/check verify Quick Start Home Screen Widget, Burmese Copy & v1.0.0 Release Prep`

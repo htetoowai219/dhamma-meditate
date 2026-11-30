@@ -6,6 +6,7 @@ import com.dhammameditate.data.local.AppDatabase
 import com.dhammameditate.data.preferences.AppLanguageStore
 import com.dhammameditate.data.preferences.PlaybackSettingsStore
 import com.dhammameditate.data.preferences.QuickMeditateStore
+import com.dhammameditate.data.preferences.QuickStartWidgetStore
 import com.dhammameditate.data.preferences.TutorialPreferencesStore
 import com.dhammameditate.data.repository.PracticeLogRepository
 import com.dhammameditate.data.repository.SessionRepository
@@ -14,6 +15,7 @@ import com.dhammameditate.playback.AndroidDistractionChecker
 import com.dhammameditate.playback.DistractionChecker
 import com.dhammameditate.playback.PlaybackClient
 import com.dhammameditate.playback.PlaybackStateStore
+import com.dhammameditate.widget.QuickStartWidgetUpdater
 
 class AppContainer(context: Context) {
     private val appContext: Context = context.applicationContext
@@ -36,7 +38,8 @@ class AppContainer(context: Context) {
             database = database,
             sessionDao = database.sessionDao(),
             trackDao = database.trackDao(),
-            trackRepository = trackRepository
+            trackRepository = trackRepository,
+            onWidgetsNeedRefresh = { QuickStartWidgetUpdater.refreshAllAsync(appContext) }
         )
     }
 
@@ -57,7 +60,10 @@ class AppContainer(context: Context) {
     }
 
     val appLanguageStore: AppLanguageStore by lazy {
-        AppLanguageStore(appContext)
+        AppLanguageStore(
+            context = appContext,
+            onWidgetsNeedRefresh = { QuickStartWidgetUpdater.refreshAllAsync(appContext) }
+        )
     }
 
     val tutorialPreferencesStore: TutorialPreferencesStore by lazy {
@@ -66,6 +72,10 @@ class AppContainer(context: Context) {
 
     val quickMeditateStore: QuickMeditateStore by lazy {
         QuickMeditateStore(appContext)
+    }
+
+    val quickStartWidgetStore: QuickStartWidgetStore by lazy {
+        QuickStartWidgetStore(appContext)
     }
 
     val playbackSettingsStore: PlaybackSettingsStore by lazy {

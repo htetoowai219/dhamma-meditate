@@ -52,7 +52,10 @@ fun Context.withAppLanguage(language: AppLanguage): Context {
     }
 }
 
-class AppLanguageStore(context: Context) {
+class AppLanguageStore(
+    context: Context,
+    private val onWidgetsNeedRefresh: () -> Unit = {}
+) {
     private val prefs = context.applicationContext.getSharedPreferences(
         PREFS_NAME,
         Context.MODE_PRIVATE
@@ -70,6 +73,7 @@ class AppLanguageStore(context: Context) {
         if (_language.value == language && prefs.contains(KEY_LANGUAGE_TAG)) return
         prefs.edit().putString(KEY_LANGUAGE_TAG, language.languageTag).apply()
         _language.value = language
+        onWidgetsNeedRefresh()
     }
 
     fun localizedContext(base: Context): Context {

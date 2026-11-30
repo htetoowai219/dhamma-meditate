@@ -1,8 +1,8 @@
 # DhammaMeditate — Normative Cross-Platform Behavior Specification
 
-- **Version:** 1.4 (Android v0.5.0 Reference Parity)
+- **Version:** 1.5 (Android v1.0.0 Reference Parity)
 - **Status:** Normative Source of Truth
-- **Reference Implementation:** Native Android (Kotlin, Jetpack Compose, Media3 ExoPlayer + MediaSessionService, Room SQLite v2)
+- **Reference Implementation:** Native Android (Kotlin, Jetpack Compose, Android `AppWidgetProvider` + `RemoteViews`, Media3 ExoPlayer + MediaSessionService, Room SQLite v4)
 - **Target Parity Platforms:** Android (reference) & Native iOS (Swift, SwiftUI, AVFoundation + `AVAudioSession` + `MPRemoteCommandCenter` + SQLite/GRDB/SwiftData)
 
 This document defines the exact, unambiguous product behavior, data contracts, state machines, mathematical formulas, and flat visual tokens for **DhammaMeditate**. Any future native iOS port MUST satisfy every invariant and numeric reference vector specified below unless an explicit platform capability note applies.
@@ -24,7 +24,8 @@ This document defines the exact, unambiguous product behavior, data contracts, s
 - Seeking, scrubbing, Main-queue skipping, or playback speed controls (both in-app and on lock screen / headset remotes). Lock-screen and headset remotes never expose skip/next/previous actions even during Intro playback.
 - Cross-session playback position resume.
 - Cloud sync, streaming, accounts, or telemetry.
-- User-configurable fade-out duration (fixed to `10,000 ms` exponential decay).
+- Per-session Settle-in Delay or Fade-Out overrides (both are global app settings in v1.0.0).
+- Practice Log gamification (streaks, badges, reminders/notifications) or logging manually stopped / incomplete sits.
 - Video-to-audio extraction or DRM-protected audio playback.
 
 ---
@@ -38,13 +39,13 @@ This document defines the exact, unambiguous product behavior, data contracts, s
 - File paths stored in the database are relative filenames (`local_file_name = "<trackId>.<ext>"`), sanitized to a single path segment on read (`basename`) to prevent path traversal.
 - File writes are atomic: copy to `<trackId>.tmp`, validate/probe, sync to disk, atomically rename to `<trackId>.<ext>`, then insert the database row. On any failure or cancellation, delete both `.tmp` and target files.
 
-### 2.2 Relational Schema (SQLite v2)
+### 2.2 Relational Schema (SQLite v4)
 
 #### Table: `tracks`
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `id` | `TEXT` | `PRIMARY KEY NOT NULL` | UUID v4 string |
-| `title` | `TEXT` | `NOT NULL` | Display name (supports Burmese Unicode). Initialized from embedded audio title tag if non-blank; else filename without last extension; fallback `"Untitled Track"`. User-editable via post-import rename or Library rename; original app-private audio file is never modified. |
+| `title` | `TEXT` | `NOT NULL` | Display name (supports Burmese Unicode). Initialized from embedded audio title tag if non-blank; else filename without last extension; fallback `"Untitled Track"`. User-editable via post-import rename or Library Edit Track dialog; original app-private audio file is never modified. |
 | `local_file_name` | `TEXT` | `NOT NULL, UNIQUE` | `<id>.<ext>` inside app-private `audio/` directory |
 | `mime_type` | `TEXT` | `NOT NULL` | Probed audio MIME type (e.g., `audio/mpeg`, `audio/mp4`, `audio/wav`, `audio/flac`, `audio/ogg`) |
 | `duration_ms` | `INTEGER` | `NOT NULL` (`> 0`) | Validated track duration in milliseconds |
@@ -464,17 +465,18 @@ Burmese Unicode script (e.g., `တရားတော်`, `မေတ္တာဘ
 - **Tight Controls:** Side-by-side buttons (such as the 50/50 `Skip to Main` | `Stop & Reset` row during Intro playback) MUST allow up to 2 centered lines (`heightIn(min = 50dp)` / flexible min-height in SwiftUI) so Burmese labels never clip on narrow screens.
 
 ### 10.4 Canonical English ↔ Burmese Terminology & String Catalog
-The complete 217-key English and Burmese string catalog lives in:
+The complete 275-key English and Burmese string catalog lives in:
 - `app/src/main/res/values/strings.xml`
 - `app/src/main/res/values-my/strings.xml`
 
-The iOS port MUST import these exact 217 keys and Burmese strings verbatim into `Localizable.xcstrings`. Core domain terms:
+The iOS port MUST import these exact 275 keys and Burmese strings verbatim into `Localizable.xcstrings`. Core domain terms:
 
 | Concept | English | Canonical Burmese (`my`) |
 |---|---|---|
 | App Name | `DhammaMeditate` | `တရားဖော်` |
 | Sessions Tab / Header | `Sessions` / `Meditation Sessions` | `တရားချိန်များ` |
 | Library Tab / Header | `Library` / `Offline Audio Library` | `တရားများ` / `သိမ်းဆည်းထားသောတရားများ` |
+| Log Tab / Practice Log | `Log` / `Practice Log` | `မှတ်တမ်း` / `တရားထိုင်မှတ်တမ်း` |
 | Intro Queue (Untimed) | `Intro Queue` / `Intro` | `ပရိကံတရား` / `ပရိကံ` |
 | Main Queue (Timed) | `Main Queue` / `Main` | `ကမ္မဋ္ဌာန်းတရား` / `ကမ္မဋ္ဌာန်း` |
 | Meditation Timer | `Meditation Timer` | `တရားထိုင်ကြာချိန်` |
@@ -490,6 +492,11 @@ The iOS port MUST import these exact 217 keys and Burmese strings verbatim into 
 | Tutorial Topics | `How to add an audio` / `How to create a session` | `တရားဖိုင် ထည့်သွင်းနည်း` / `တရားချိန် ဖန်တီးနည်း` |
 | Quick Meditate Title / CTA | `Quick Meditate` | `အမြန်တရားထိုင်မည်` |
 | Quick Meditate Reset / Start | `Reset` / `Start Meditation` | `အကုန်ဖျက်မည်` / `တရားစထိုင်မည်` |
+| Playback Settings | `Playback settings` | `ဖွင့်နားထောင်မှု ဆက်တင်များ` |
+| Settle-in Delay / Start Now | `Settle-in delay` / `Start now` | `အသင့်ပြင်ချိန်` / `ယခု စတင်မည်` |
+| Fade-out Window | `Fade-out window` | `အသံဖြည်းဖြည်းလျှော့ချိန်` |
+| Track Tags / Manage Tags | `Tags` / `Manage tags` | `အုပ်စုများ` / `အုပ်စုများ စီမံမည်` |
+| Quick Start Widget | `Quick Start` / `Choose a session` | `အမြန်စတင်မည်` / `တရားချိန် ရွေးချယ်ပါ` |
 
 ---
 
@@ -566,3 +573,69 @@ All walkthroughs are driven by a data registry (`TutorialId`, `TutorialTargetId`
 - **Immediate Start Flow:** Tapping **Start Meditation** runs the standard Distraction Check (and one-time API 33+ notification prompt on Android), dispatches ephemeral two-zone playback (`ACTION_START_QUICK_MEDITATE` on Android), and navigates directly to `QuickMeditatePlayer` (reusing the Maroon `SessionPlayerScreen` UI).
 - **Full Parity:** Intro-to-Main transitions, in-app **Skip to Main** during Intro, Pause/Continue, Stop & Reset, smooth 10s exponential fade-out, restricted lock-screen controls (Play/Pause + Stop & Reset only; no seek/skip), live track-title updates, active-track deletion stop guards, `ActiveSessionBanner` tap-to-return, and idle/completed **Edit** → `QuickMeditateSetup` all behave identically to saved sessions.
 - **Dynamic Localization:** The Quick Meditate display title is always resolved from the localized `quick_meditate_title` resource (never hardcoded as a static string). Switching `English` ↔ `မြန်မာ` immediately updates `QuickMeditateSetup`, `QuickMeditatePlayer`, `ActiveSessionBanner`, and active playback notification/Now Playing metadata.
+
+---
+
+## 13. Playback Settings & One-Tap Session Duplication (v1.0.0)
+
+### 13.1 Global Playback Settings
+- **Preference storage:** `SharedPreferences` (`"dhamma_meditate_prefs"`, Android) / `UserDefaults.standard` (iOS).
+- **Keys & Allowed Presets:**
+  - `playback_settle_in_delay_seconds`: `Int` — allowed values `{0, 10, 15, 30, 60}`, default `0` (`Off`).
+  - `playback_fade_out_seconds`: `Int` — allowed values `{0, 5, 10, 15, 30}`, default `10` (`0` = `Off`).
+- **Snapshot at Start:** Both settings are snapshotted when a session, Quick Meditate run, or quick track starts. Changing settings while a session is active does NOT mutate the active run; changes take effect on the next fresh start.
+- **`SETTLING` State & Screen-Off Reliability:**
+  - When `settleInDelaySeconds > 0`, starting playback enters `PlaybackStatus.SETTLING` BEFORE starting audio (`ExoPlayer` / `AVAudioPlayer` remains paused at `00:00`).
+  - The countdown uses the monotonic clock (`elapsedRealtime` / `ProcessInfo.systemUptime`) under a foreground service + partial wake lock (Android) or silent background audio session keep-alive (iOS) so locking the phone immediately during settle-in still transitions cleanly into Intro (or Main) when the settle-in countdown reaches `0`.
+  - During `SETTLING`, the player displays **Start now** (immediately skips remaining settle-in and starts audio) and **Stop & Reset** (cancels cleanly).
+- **Parameterized Exponential Fade-Out:**
+  - `FadeCurve.volumeForRemaining(remainingMs, fadeDurationMs)` uses the same exponential decay curve scaled to `fadeDurationMs = min(configuredFadeOutMs, targetDurationMs)` so short timers clamp cleanly.
+
+### 13.2 One-Tap Session Duplication
+- Every saved `SessionCard` includes a one-tap **Duplicate** icon action.
+- Tapping Duplicate transactionally inserts a new `sessions` row and copies all `session_tracks` entries (preserving Intro/Main zones, order, and `target_duration_ms`).
+- **Copy Naming Rule (`SessionDuplication.buildCopyName`):**
+  - Strips any trailing `" (Copy)"` or `" (Copy N)"` suffix from the source name to obtain `base`.
+  - Picks `"$base (Copy)"` if unused (case-insensitive trimmed comparison against existing session names), otherwise `"$base (Copy 2)"`, `"$base (Copy 3)"`, etc.
+
+---
+
+## 14. Track Grouping (Multi-Tag) & Storage Usage Indicator (v1.0.0)
+
+### 14.1 Tag Schema (SQLite v3)
+- **`track_tags`:** `id TEXT PRIMARY KEY`, `name TEXT NOT NULL`, `normalized_name TEXT NOT NULL UNIQUE` (trimmed lowercase for case-insensitive uniqueness), `created_at_epoch_ms INTEGER NOT NULL`.
+- **`track_tag_cross_ref`:** `(track_id TEXT, tag_id TEXT)` composite primary key with `ON DELETE CASCADE` foreign keys to `tracks(id)` and `track_tags(id)` plus index on `tag_id`.
+- Deleting a tag never deletes audio files or sessions.
+
+### 14.2 Filtering, Tag Management & Storage Usage
+- **Single-Select Filter Row (`All`, `Untagged`, then alphabetical tag chips):** Shared across `LibraryScreen`, `SessionEditorScreen` track picker, and `QuickMeditateScreen` track picker. Selecting a tag filters tracks containing that tag; selecting `Untagged` shows tracks with zero tags.
+- **Edit Track Dialog:** Combines track renaming and multi-tag toggle chips (plus inline `"New tag"` creation) into one modal on `LibraryScreen`.
+- **Manage Tags Dialog:** Lists all tags with track counts (Western digits), inline rename (case-insensitive duplicate check), and confirmed delete.
+- **Storage Usage Indicator:** Displayed at the top of `LibraryScreen` showing total track count and formatted storage size using binary units (`B`, `KB`, `MB`, `GB`) with `Locale.US` Western digits (`0-9`), updated reactively whenever tracks are imported or deleted.
+
+---
+
+## 15. Quiet Practice Log (v1.0.0)
+
+### 15.1 Schema (SQLite v4) & Completion-Only Recording
+- **`practice_log`:** `id TEXT PRIMARY KEY`, `session_name TEXT NOT NULL`, `source_type TEXT NOT NULL` (`SAVED_SESSION`, `QUICK_MEDITATE`, `SINGLE_TRACK`), `duration_ms INTEGER NOT NULL`, `completed_at_epoch_ms INTEGER NOT NULL` (indexed descending).
+- **Strict Completion-Only Rule:** A log entry is inserted ONLY when the meditation countdown reaches natural completion (`PlaybackStatus.COMPLETED`) for a saved session or Quick Meditate run (guarded by a per-run idempotency flag so a single run never logs twice). Manually stopped or incomplete sits are NEVER recorded.
+- **Zero Gamification:** The `Log` (`မှတ်တမ်း`) 3rd bottom navigation tab renders a plain reverse-chronological list (`Date · Time`, `Session Name`, `Duration` in Western digits `0-9`, e.g., `Nov 30, 2026 · 07:15`) with per-entry confirmed delete and confirmed **Clear log**. Zero streaks, counters, badges, charts, or notifications.
+
+---
+
+## 16. Quick Start Home Screen Widget (v1.0.0)
+
+### 16.1 Widget Layout & Configuration
+- **Compact `2×1` Card (horizontally resizable):** Flat Monastic Maroon (`#5E2418`) rounded `16dp` surface with `1dp` `MaroonOutline` (`#834234`) border, showing:
+  - Session title (`PureWhite`, max 2 lines, ellipsized).
+  - Compact target duration (`WhiteMuted`, 1 line, Western digits `0-9`: `30s`, `5m 30s`, `45 min`, `1h`, `1h 15m`).
+  - Saffron (`#F06A1A`) Play icon on the right.
+- **Placement & Reconfiguration:**
+  - **Android:** `QuickStartWidgetProvider` (`AppWidgetProvider`, `widgetFeatures="reconfigurable"`) + Compose `QuickStartWidgetConfigActivity` listing playable saved sessions (or an empty state with `"Open Dhamma Meditate"` CTA). Stores `widget_session_<appWidgetId> -> sessionId` in `dhamma_meditate_prefs`.
+  - **iOS:** WidgetKit `systemSmall` / `systemMedium` `AppIntentConfiguration` selecting a saved session from the shared App Group store.
+
+### 16.2 Tap Behavior & Resilience
+- **Tap to Launch & Auto-Start:** Tapping a configured widget opens the app directly to `SessionPlayer` for that `sessionId` and triggers a one-shot start flow (`autoStartRequestId` guarded against rotation/recomposition) that respects the Distraction Check (starts immediately if quiet/Airplane Mode; otherwise prompts `DistractionCheckDialog`). If that exact session is already active, tapping the widget opens its `SessionPlayer` without restarting.
+- **Multiple Widgets:** Each widget uses a distinct deep-link URI (`dhammameditate://widget/<appWidgetId>`) so multiple placed widgets launch their own assigned sessions independently.
+- **Live Refresh & Removed-Session Fallback:** Saving, duplicating, or deleting a session, deleting a track that affects a session, or switching in-app language (`English` ↔ `မြန်မာ`) refreshes all placed widgets. If a widget's linked session was deleted or became unplayable, the widget displays localized `"Session removed"` / `"Tap to choose"` and tapping opens reconfiguration. Removing a widget cleans up its stored mapping.

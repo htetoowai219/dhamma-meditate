@@ -42,7 +42,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -82,6 +86,7 @@ fun SessionPlayerScreen(
     distractionChecker: DistractionChecker,
     askedNotificationPermission: Boolean,
     onNotificationPermissionAsked: () -> Unit,
+    autoStartRequestId: Long? = null,
     onEditSession: (String) -> Unit,
     onBack: () -> Unit
 ) {
@@ -96,6 +101,26 @@ fun SessionPlayerScreen(
         onNotificationPermissionAsked = onNotificationPermissionAsked,
         onStartSession = viewModel::startSession
     )
+
+    var lastHandledAutoStartRequestId by rememberSaveable { mutableStateOf<Long?>(null) }
+    LaunchedEffect(
+        autoStartRequestId,
+        uiState.isLoading,
+        uiState.session?.id,
+        uiState.isActive,
+        uiState.canStart
+    ) {
+        if (
+            autoStartRequestId != null &&
+            autoStartRequestId != lastHandledAutoStartRequestId &&
+            !uiState.isLoading
+        ) {
+            lastHandledAutoStartRequestId = autoStartRequestId
+            if (uiState.session != null && !uiState.isActive && uiState.canStart) {
+                requestStartSession()
+            }
+        }
+    }
 
     Column(
         modifier = Modifier

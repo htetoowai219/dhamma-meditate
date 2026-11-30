@@ -253,4 +253,83 @@
     <string name="quick_meditate_unavailable_body">အနည်းဆုံး ကမ္မဋ္ဌာန်းတရား တစ်ပုဒ်ထည့်သွင်းပြီးမှသာ အမြန်တရားထိုင်ခြင်း စတင်နိုင်ပါမည်</string>
     <string name="quick_meditate_open_setup">အမြန်တရားထိုင်ခြင်း ဖွင့်ရန်</string>
     <string name="quick_meditate_edit_cd">အမြန်တရားထိုင်ခြင်းအား ပြင်ဆင်ရန်</string>
+
+    <!-- =================================================================== -->
+    <!-- BATCH 7: Playback Settings & One-Tap Session Duplication (v1.0.0)   -->
+    <!-- =================================================================== -->
+    <string name="sessions_duplicate_cd">%1$s အား ကူးယူမည်</string>
+    <string name="settings_open_cd">ဖွင့်နားထောင်မှု ဆက်တင်များ</string>
+    <string name="settings_title">ဖွင့်နားထောင်မှု ဆက်တင်များ</string>
+    <string name="settings_settle_in_title">အသင့်ပြင်ချိန်</string>
+    <string name="settings_settle_in_description">ဖုန်းပိတ်၍ ချထားပြီး တရားထိုင်အနေအထား ပြင်ဆင်နိုင်ရန် အသံမစမီ တိတ်ဆိတ်စွာ ခေတ္တစောင့်ဆိုင်းပေးပါမည်။</string>
+    <string name="settings_fade_out_title">အသံဖြည်းဖြည်းလျှော့ချိန်</string>
+    <string name="settings_fade_out_description">တရားထိုင်ကြာချိန် ပြည့်ခါနီးတွင် အသံကို ဖြည်းဖြည်းချင်း လျှော့ချပေးပါမည်။ ပြောင်းလဲမှုများသည် နောက်တစ်ကြိမ် တရားချိန်စတင်မှ သက်ရောက်ပါမည်။</string>
+    <string name="settings_preset_off">ပိတ်ထားမည်</string>
+    <string name="settings_preset_seconds">%1$s စက္ကန့်</string>
+    <string name="session_player_pill_settling">အသင့်ပြင်ချိန်</string>
+    <string name="status_settling">အသံမစမီ တရားထိုင်အနေအထား ပြင်ဆင်ပါ</string>
+    <string name="transport_start_now">ယခု စတင်မည်</string>
+    <string name="banner_phase_settling">အသင့်ပြင်နေသည်</string>
+
+    <!-- =================================================================== -->
+    <!-- BATCH 8: Track Grouping & Storage Usage Indicator (v1.0.0)          -->
+    <!-- =================================================================== -->
+    <string name="library_storage_summary_one">တရား 1 ပုဒ် · %1$s</string>
+    <string name="library_storage_summary_other">တရား %1$s ပုဒ် · %2$s</string>
+    <string name="library_manage_tags_button">အုပ်စုများ စီမံမည်</string>
+    <string name="library_edit_track_cd">%1$s အား ပြုပြင်မည်</string>
+    <string name="library_filtered_empty_title">ဤအုပ်စုတွင် တရားမရှိပါ</string>
+    <string name="library_filtered_empty_untagged_title">အုပ်စုမရှိသော တရားမရှိပါ</string>
+    <string name="library_filtered_empty_show_all">အားလုံးပြမည်</string>
+
+    <string name="tags_filter_all">အားလုံး</string>
+    <string name="tags_filter_untagged">အုပ်စုမရှိ</string>
+    <string name="tags_pill_overflow">+%1$s</string>
+
+    <string name="edit_track_dialog_title">တရား ပြုပြင်မည်</string>
+    <string name="edit_track_tags_section">အုပ်စုများ</string>
+    <string name="edit_track_tags_empty_hint">အုပ်စုမရှိသေးပါ။ ဤတရားကို စီစဥ်ရန် အောက်တွင် အုပ်စုအသစ် ထည့်သွင်းပါ။</string>
+    <string name="edit_track_new_tag_label">အုပ်စုအသစ်</string>
+    <string name="edit_track_add_tag_button">ထည့်မည်</string>
+
+    <string name="manage_tags_dialog_title">အုပ်စုများ စီမံမည်</string>
+    <string name="manage_tags_close_button">ပြီးပါပြီ</string>
+    <string name="manage_tags_empty_body">အုပ်စုမရှိသေးပါ။ သိမ်းဆည်းထားသောတရားများကို စီစဥ်ရန် အပေါ်တွင် အုပ်စုအသစ် ဖန်တီးပါ။</string>
+    <string name="manage_tags_track_count_one">တရား 1 ပုဒ်</string>
+    <string name="manage_tags_track_count_other">တရား %1$s ပုဒ်</string>
+    <string name="manage_tags_rename_cd">%1$s အမည်ပြောင်းမည်</string>
+    <string name="manage_tags_delete_cd">%1$s အား ဖျက်မည်</string>
+    <string name="manage_tags_delete_warning">\"%1$s\" အား ဖယ်ရှားမည်လား? အသံဖိုင်များနှင့် တရားချိန်များကို မထိခိုက်ပါ။</string>
+    <string name="manage_tags_error_blank">အုပ်စုအမည်မှာ ကွက်လပ်ဖြစ်၍မရပါ။</string>
+    <string name="manage_tags_error_duplicate">ဤအမည်ဖြင့် အုပ်စုရှိပြီးသား ဖြစ်ပါသည်။</string>
+
+    <!-- =================================================================== -->
+    <!-- BATCH 9: Quiet Practice Log (v1.0.0)                                -->
+    <!-- =================================================================== -->
+    <string name="nav_log">မှတ်တမ်း</string>
+    <string name="practice_log_title">တရားထိုင်မှတ်တမ်း</string>
+    <string name="practice_log_subtitle">ပြီးဆုံးခဲ့သော တရားချိန်များ</string>
+    <string name="practice_log_clear_button">မှတ်တမ်းဖျက်မည်</string>
+    <string name="practice_log_empty_title">ပြီးဆုံးခဲ့သော တရားချိန် မရှိသေးပါ</string>
+    <string name="practice_log_empty_body">အချိန်သတ်မှတ် တရားထိုင်ခြင်း ပြီးဆုံးတိုင်း ဤနေရာတွင် အလိုအလျောက် မှတ်တမ်းတင်ပေးပါမည်။</string>
+    <string name="practice_log_delete_cd">%1$s အား ဖျက်မည်</string>
+    <string name="practice_log_delete_title">မှတ်တမ်းအား ဖျက်မည်လား?</string>
+    <string name="practice_log_delete_message">\"%1$s\" (%2$s) ကို တရားထိုင်မှတ်တမ်းမှ ဖယ်ရှားမည်လား?</string>
+    <string name="practice_log_clear_title">တရားထိုင်မှတ်တမ်း အားလုံးဖျက်မည်လား?</string>
+    <string name="practice_log_clear_message">ဤစက်ပေါ်ရှိ မှတ်တမ်းတင်ထားသော တရားထိုင်ချိန်အားလုံးကို ဖျက်ပစ်ပါမည်။</string>
+    <string name="practice_log_clear_confirm">အားလုံးဖျက်မည်</string>
+
+    <!-- =================================================================== -->
+    <!-- BATCH 10: Quick Start Home Screen Widget (v1.0.0)                   -->
+    <!-- =================================================================== -->
+    <string name="widget_quick_start_label">အမြန်စတင်မည်</string>
+    <string name="widget_quick_start_description">သိမ်းဆည်းထားသော တရားချိန်ကို တစ်ချက်နှိပ်၍ စတင်နိုင်သော ဖြတ်လမ်း။</string>
+    <string name="widget_play_cd">တရားချိန် စတင်မည်</string>
+    <string name="widget_session_removed">တရားချိန် ဖျက်ပြီးပါပြီ</string>
+    <string name="widget_tap_to_choose">ရွေးချယ်ရန် နှိပ်ပါ</string>
+    <string name="widget_config_title">တရားချိန် ရွေးချယ်ပါ</string>
+    <string name="widget_config_close_cd">ပိတ်မည်</string>
+    <string name="widget_config_empty_title">သိမ်းဆည်းထားသော တရားချိန် မရှိသေးပါ</string>
+    <string name="widget_config_empty_body">တရားဖော် အက်ပ်တွင် တရားချိန်တစ်ခု အရင်ဖန်တီးပြီးမှ ဤ Widget ကို ထည့်သွင်း၍ တစ်ချက်နှိပ် စတင်နိုင်ပါသည်။</string>
+    <string name="widget_config_open_app">တရားဖော် ဖွင့်မည်</string>
 </resources>

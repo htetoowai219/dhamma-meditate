@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,7 +100,10 @@ private sealed interface AppDestination {
         val instanceId: Long = 0L
     ) : AppDestination
 
-    data class SessionPlayer(val sessionId: String) : AppDestination
+    data class SessionPlayer(
+        val sessionId: String,
+        val autoStartRequestId: Long? = null
+    ) : AppDestination
     data class QuickTrackPlayer(val trackId: String) : AppDestination
     data class QuickMeditateSetup(val instanceId: Long = 0L) : AppDestination
     data object QuickMeditatePlayer : AppDestination
@@ -117,7 +121,11 @@ private val AppDestinationSaver = listSaver<AppDestination, String>(
                 destination.instanceId.toString()
             )
 
-            is AppDestination.SessionPlayer -> listOf("SESSION_PLAYER", destination.sessionId)
+            is AppDestination.SessionPlayer -> listOf(
+                "SESSION_PLAYER",
+                destination.sessionId,
+                destination.autoStartRequestId?.toString().orEmpty()
+            )
             is AppDestination.QuickTrackPlayer -> listOf("QUICK_PLAYER", destination.trackId)
             is AppDestination.QuickMeditateSetup -> listOf("QUICK_MEDITATE_SETUP", destination.instanceId.toString())
             AppDestination.QuickMeditatePlayer -> listOf("QUICK_MEDITATE_PLAYER")
@@ -139,7 +147,12 @@ private val AppDestinationSaver = listSaver<AppDestination, String>(
             )
 
             "SESSION_PLAYER" -> list.getOrNull(1)?.takeIf { it.isNotEmpty() }
-                ?.let { AppDestination.SessionPlayer(it) }
+                ?.let { sessionId ->
+                    AppDestination.SessionPlayer(
+                        sessionId = sessionId,
+                        autoStartRequestId = list.getOrNull(2)?.toLongOrNull()
+                    )
+                }
                 ?: AppDestination.Home(HomeTab.SESSIONS)
 
             "QUICK_PLAYER" -> list.getOrNull(1)?.takeIf { it.isNotEmpty() }
@@ -198,9 +211,15 @@ private fun activePlaybackDestination(playback: PlaybackSnapshot): AppDestinatio
     return null
 }
 
+private data class WidgetLaunchRequest(
+    val sessionId: String,
+    val requestId: Long
+)
+
 class MainActivity : ComponentActivity() {
 
     private val openActiveSessionTrigger = MutableStateFlow(0L)
+    private val widgetLaunchTrigger = MutableStateFlow<WidgetLaunchRequest?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -209,9 +228,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
         )
 
-        if (intent?.getBooleanExtra(EXTRA_OPEN_ACTIVE_SESSION, false) == true) {
-            intent.removeExtra(EXTRA_OPEN_ACTIVE_SESSION)
-            openActiveSessionTrigger.value = System.nanoTime()
+        val launchedFromHistory =
+            ((intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+        if (savedInstanceState == null && !launchedFromHistory) {
+            handleLaunchIntent(intent)
         }
 
         val container = (application as DhammaMeditateApp).container
@@ -289,6 +309,21 @@ class MainActivity : ComponentActivity() {
                     openActiveSessionTrigger.collect { trigger ->
                         if (trigger > 0L) {
                             openActivePlayback()
+                        }
+                    }
+                }
+
+                LaunchedEffect(Unit) {
+                    widgetLaunchTrigger.collect { request ->
+                        if (request != null) {
+                            activeTutorial = null
+                            showTutorialWelcomeDialog = false
+                            showTutorialTopicList = false
+                            destination = AppDestination.SessionPlayer(
+                                sessionId = request.sessionId,
+                                autoStartRequestId = request.requestId
+                            )
+                            widgetLaunchTrigger.value = null
                         }
                     }
                 }
@@ -451,33 +486,36 @@ class MainActivity : ComponentActivity() {
                     }
 
                     is AppDestination.SessionPlayer -> {
-                        val sessionPlayerViewModel: SessionPlayerViewModel = viewModel(
-                            key = "session_player_${current.sessionId}",
-                            factory = SessionPlayerViewModel.factory(
-                                sessionId = current.sessionId,
-                                sessionRepository = container.sessionRepository,
-                                quickMeditateStore = container.quickMeditateStore,
-                                trackRepository = container.trackRepository,
-                                playbackClient = container.playbackClient
-                            )
-                        )
-                        SessionPlayerScreen(
-                            viewModel = sessionPlayerViewModel,
-                            distractionChecker = container.distractionChecker,
-                            askedNotificationPermission = askedNotificationPermission,
-                            onNotificationPermissionAsked = { askedNotificationPermission = true },
-                            onEditSession = { sessionId ->
-                                val instanceId = editorCounter++
-                                destination = AppDestination.SessionEditor(
-                                    sessionId = sessionId,
-                                    returnToPlayerSessionId = sessionId,
-                                    instanceId = instanceId
+                        key(current.sessionId) {
+                            val sessionPlayerViewModel: SessionPlayerViewModel = viewModel(
+                                key = "session_player_${current.sessionId}",
+                                factory = SessionPlayerViewModel.factory(
+                                    sessionId = current.sessionId,
+                                    sessionRepository = container.sessionRepository,
+                                    quickMeditateStore = container.quickMeditateStore,
+                                    trackRepository = container.trackRepository,
+                                    playbackClient = container.playbackClient
                                 )
-                            },
-                            onBack = {
-                                destination = AppDestination.Home(HomeTab.SESSIONS)
-                            }
-                        )
+                            )
+                            SessionPlayerScreen(
+                                viewModel = sessionPlayerViewModel,
+                                distractionChecker = container.distractionChecker,
+                                askedNotificationPermission = askedNotificationPermission,
+                                onNotificationPermissionAsked = { askedNotificationPermission = true },
+                                autoStartRequestId = current.autoStartRequestId,
+                                onEditSession = { sessionId ->
+                                    val instanceId = editorCounter++
+                                    destination = AppDestination.SessionEditor(
+                                        sessionId = sessionId,
+                                        returnToPlayerSessionId = sessionId,
+                                        instanceId = instanceId
+                                    )
+                                },
+                                onBack = {
+                                    destination = AppDestination.Home(HomeTab.SESSIONS)
+                                }
+                            )
+                        }
                     }
 
                     is AppDestination.QuickMeditateSetup -> {
@@ -634,6 +672,23 @@ class MainActivity : ComponentActivity() {
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)
+        handleLaunchIntent(intent)
+    }
+
+    private fun handleLaunchIntent(intent: Intent?) {
+        if (intent == null) return
+        if (intent.action == ACTION_QUICK_START_WIDGET) {
+            val sessionId = intent.getStringExtra(EXTRA_WIDGET_SESSION_ID)?.takeIf { it.isNotBlank() }
+            intent.removeExtra(EXTRA_WIDGET_SESSION_ID)
+            intent.action = null
+            if (sessionId != null) {
+                widgetLaunchTrigger.value = WidgetLaunchRequest(
+                    sessionId = sessionId,
+                    requestId = System.nanoTime()
+                )
+            }
+            return
+        }
         if (intent.getBooleanExtra(EXTRA_OPEN_ACTIVE_SESSION, false)) {
             intent.removeExtra(EXTRA_OPEN_ACTIVE_SESSION)
             openActiveSessionTrigger.value = System.nanoTime()
@@ -642,6 +697,8 @@ class MainActivity : ComponentActivity() {
 
     companion object {
         const val EXTRA_OPEN_ACTIVE_SESSION = "extra_open_active_session"
+        const val ACTION_QUICK_START_WIDGET = "com.dhammameditate.action.QUICK_START_WIDGET"
+        const val EXTRA_WIDGET_SESSION_ID = "extra_widget_session_id"
     }
 }
 

@@ -18,7 +18,8 @@ class SessionRepository(
     private val database: AppDatabase,
     private val sessionDao: SessionDao,
     private val trackDao: TrackDao,
-    private val trackRepository: TrackRepository
+    private val trackRepository: TrackRepository,
+    private val onWidgetsNeedRefresh: () -> Unit = {}
 ) {
     fun observeSessions(): Flow<List<SessionWithQueues>> = combine(
         sessionDao.observeSessions(),
@@ -126,6 +127,8 @@ class SessionRepository(
                 sessionDao.insertSessionTracks(introEntities + mainEntities)
                 sessionId
             }
+        }.also {
+            onWidgetsNeedRefresh()
         }
     }
 
@@ -167,6 +170,10 @@ class SessionRepository(
 
                 newSessionId
             }
+        }.also { duplicatedId ->
+            if (duplicatedId != null) {
+                onWidgetsNeedRefresh()
+            }
         }
     }
 
@@ -174,6 +181,7 @@ class SessionRepository(
         withContext(Dispatchers.IO) {
             sessionDao.deleteSessionById(sessionId)
         }
+        onWidgetsNeedRefresh()
     }
 
     suspend fun getTrackReferenceSummary(trackId: String): TrackReferenceSummary {
@@ -211,8 +219,8 @@ class SessionRepository(
      * altering session updated_at_epoch_ms, and then deletes the app-private audio file.
      */
     suspend fun deleteTrackSafely(track: TrackEntity) {
-        withContext(Dispatchers.IO) {
-            database.withTransaction {
+        val hadAffectedSessions = withContext(Dispatchers.IO) {
+            val affectedCount = database.withTransaction {
                 val affectedSessionIds = sessionDao.getSessionIdsReferencingTrack(track.id)
                 trackDao.deleteById(track.id)
 
@@ -257,9 +265,14 @@ class SessionRepository(
                         sessionDao.updateTargetDuration(sessionId, newTargetDurationMs)
                     }
                 }
+                affectedSessionIds.size
             }
 
             trackRepository.deleteAudioFile(track)
+            affectedCount > 0
+        }
+        if (hadAffectedSessions) {
+            onWidgetsNeedRefresh()
         }
     }
 
